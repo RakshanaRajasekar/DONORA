@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_settings.dart';
 import '../models/campaign.dart';
 import '../models/donation.dart';
+import '../models/donation_request.dart';
 import '../models/donor.dart';
 import '../utils/formatters.dart';
 import 'seed_data.dart';
@@ -25,6 +26,7 @@ class DonaraStore extends ChangeNotifier {
   static const _campaignsKey = 'donara_campaigns_v1';
   static const _donorsKey = 'donara_donors_v1';
   static const _donationsKey = 'donara_donations_v1';
+  static const _requestsKey = 'donara_requests_v1';
   static const _settingsKey = 'donara_settings_v1';
   static const _receiptSeqKey = 'donara_receipt_seq_v1';
   static const _seenWelcomeKey = 'donara_seen_welcome_v1';
@@ -36,6 +38,7 @@ class DonaraStore extends ChangeNotifier {
   List<Campaign> _campaigns = [];
   List<Donor> _donors = [];
   List<Donation> _donations = [];
+  List<DonationRequest> _requests = [];
   AppSettings _settings = const AppSettings();
   int _receiptSequence = 1012;
 
@@ -47,6 +50,15 @@ class DonaraStore extends ChangeNotifier {
     final sorted = [..._donations]..sort((a, b) => b.date.compareTo(a.date));
     return List.unmodifiable(sorted);
   }
+
+  List<DonationRequest> get requests {
+    final sorted = [..._requests]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List.unmodifiable(sorted);
+  }
+
+  int get openRequestCount =>
+      _requests.where((r) => r.status != RequestStatus.fulfilled).length;
 
   AppSettings get settings => _settings;
 
@@ -67,6 +79,12 @@ class DonaraStore extends ChangeNotifier {
         _prefs!.getString(_donationsKey),
         Donation.fromJson,
       );
+      _requests = _prefs!.containsKey(_requestsKey)
+          ? _decodeList(
+              _prefs!.getString(_requestsKey),
+              DonationRequest.fromJson,
+            )
+          : SeedData.requests();
       final settingsRaw = _prefs!.getString(_settingsKey);
       if (settingsRaw != null) {
         _settings = AppSettings.fromJson(
@@ -78,6 +96,7 @@ class DonaraStore extends ChangeNotifier {
       _campaigns = SeedData.campaigns();
       _donors = SeedData.donors();
       _donations = SeedData.donations();
+      _requests = SeedData.requests();
       _settings = const AppSettings();
       _receiptSequence = 1012;
       await _persistAll();
@@ -119,6 +138,10 @@ class DonaraStore extends ChangeNotifier {
     await prefs.setString(
       _donationsKey,
       jsonEncode(_donations.map((e) => e.toJson()).toList()),
+    );
+    await prefs.setString(
+      _requestsKey,
+      jsonEncode(_requests.map((e) => e.toJson()).toList()),
     );
     await prefs.setString(_settingsKey, jsonEncode(_settings.toJson()));
     await prefs.setInt(_receiptSeqKey, _receiptSequence);
@@ -316,6 +339,27 @@ class DonaraStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- Donation Request CRUD ----------
+  Future<void> addRequest(DonationRequest request) async {
+    _requests.insert(0, request);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> updateRequestStatus(String id, RequestStatus status) async {
+    final idx = _requests.indexWhere((r) => r.id == id);
+    if (idx == -1) return;
+    _requests[idx] = _requests[idx].copyWith(status: status);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> deleteRequest(String id) async {
+    _requests.removeWhere((r) => r.id == id);
+    await _persistAll();
+    notifyListeners();
+  }
+
   // ---------- Settings ----------
   Future<void> updateSettings(AppSettings settings) async {
     _settings = settings;
@@ -327,6 +371,7 @@ class DonaraStore extends ChangeNotifier {
     _campaigns = SeedData.campaigns();
     _donors = SeedData.donors();
     _donations = SeedData.donations();
+    _requests = SeedData.requests();
     _receiptSequence = 1012;
     await _persistAll();
     notifyListeners();
@@ -336,6 +381,7 @@ class DonaraStore extends ChangeNotifier {
     _campaigns = [];
     _donors = [];
     _donations = [];
+    _requests = [];
     await _persistAll();
     notifyListeners();
   }

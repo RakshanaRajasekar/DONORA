@@ -1,5 +1,6 @@
 import '../models/campaign.dart';
 import '../models/donation.dart';
+import '../models/donation_request.dart';
 import '../models/donor.dart';
 
 class SeedData {
@@ -249,6 +250,64 @@ class SeedData {
         date: now.subtract(const Duration(days: 155)),
         paymentMethod: PaymentMethod.upi,
         status: DonationStatus.completed,
+      ),
+    ];
+  }
+
+  static List<DonationRequest> requests() {
+    final now = DateTime.now();
+    return [
+      DonationRequest(
+        id: 'req_1',
+        title: 'Dry Ration & Grocery Kits',
+        requesterName: 'Sunrise Relief Shelter',
+        category: CampaignCategory.foodRelief,
+        description:
+            'Seeking rice, lentils, cooking oil, and sealed essentials for 40 displaced families.',
+        quantityNeeded: '40 family kits',
+        location: 'Velachery, Chennai',
+        urgency: RequestUrgency.urgent,
+        status: RequestStatus.open,
+        createdAt: now.subtract(const Duration(hours: 6)),
+      ),
+      DonationRequest(
+        id: 'req_2',
+        title: 'School Backpacks & Notebooks',
+        requesterName: 'Govt Primary School Unit 4',
+        category: CampaignCategory.education,
+        description:
+            'Clean backpacks, ruled notebooks, geometry boxes, and pens for Grade 3–5 students.',
+        quantityNeeded: '60 school kits',
+        location: 'Jayanagar, Bengaluru',
+        urgency: RequestUrgency.medium,
+        status: RequestStatus.open,
+        createdAt: now.subtract(const Duration(days: 1)),
+      ),
+      DonationRequest(
+        id: 'req_3',
+        title: 'First-Aid & Hygiene Supplies',
+        requesterName: 'Community Health Van #2',
+        category: CampaignCategory.healthcare,
+        description:
+            'Bandages, antiseptics, thermometers, ORS packets, and basic hygiene kits.',
+        quantityNeeded: '25 medical packs',
+        location: 'Kothrud, Pune',
+        urgency: RequestUrgency.urgent,
+        status: RequestStatus.inReview,
+        createdAt: now.subtract(const Duration(days: 2)),
+      ),
+      DonationRequest(
+        id: 'req_4',
+        title: 'Winter Blankets & Warm Clothes',
+        requesterName: 'Hope Night Shelter',
+        category: CampaignCategory.community,
+        description:
+            'Gently used clean blankets, sweaters, and shawls for elderly shelter residents.',
+        quantityNeeded: '50 blankets',
+        location: 'Hitech City, Hyderabad',
+        urgency: RequestUrgency.low,
+        status: RequestStatus.open,
+        createdAt: now.subtract(const Duration(days: 4)),
       ),
     ];
   }

@@ -199,6 +199,22 @@ void main() {
 
     expect(find.text('Donara'), findsOneWidget);
     expect(find.text('Total Raised'), findsOneWidget);
+    expect(find.text('Donation Categories'), findsOneWidget);
+    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Donation Requests'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Donation Requests'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Recent Donations'),
+      350,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Recent Donations'), findsOneWidget);
 
     Finder navItem(String label) => find.descendant(
           of: find.byType(NavigationBar),
