@@ -109,6 +109,35 @@ void main() {
     expect(rejected.rejectionReason, 'Out of service area');
   });
 
+  test('DonaraStore manages in-app chat threads and messages', () async {
+    final store = DonaraStore();
+    await store.init();
+
+    expect(store.chatThreads, isNotEmpty);
+    expect(store.totalUnreadMessages, greaterThanOrEqualTo(1));
+
+    final thread = await store.openOrCreateThread(
+      relatedId: 'pst_chat_test',
+      title: 'Winter Blankets',
+      contextLabel: 'Posted Item',
+      donorName: 'Priya Nair',
+      receiverName: 'Hope Shelter',
+      category: CampaignCategory.householdItems,
+    );
+
+    await store.sendChatMessage(
+      thread.id,
+      senderName: 'Priya Nair',
+      senderRole: 'Donor',
+      text: 'I can drop off 10 blankets at 4 PM.',
+    );
+
+    final updated = store.chatThreadById(thread.id)!;
+    expect(updated.messages.length, 1);
+    expect(updated.messages.first.text, contains('10 blankets'));
+    expect(updated.unreadCount, 0);
+  });
+
   test('AuthStore handles secure registration, hashing, OTP, and lockout',
       () async {
     final auth = AuthStore();

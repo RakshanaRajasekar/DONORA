@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_settings.dart';
 import '../models/campaign.dart';
+import '../models/chat_thread.dart';
 import '../models/donation.dart';
 import '../models/donation_post.dart';
 import '../models/donation_request.dart';
@@ -29,6 +30,7 @@ class DonaraStore extends ChangeNotifier {
   static const _donationsKey = 'donara_donations_v1';
   static const _requestsKey = 'donara_requests_v1';
   static const _postsKey = 'donara_posts_v1';
+  static const _chatThreadsKey = 'donara_chat_threads_v1';
   static const _settingsKey = 'donara_settings_v1';
   static const _receiptSeqKey = 'donara_receipt_seq_v1';
   static const _seenWelcomeKey = 'donara_seen_welcome_v1';
@@ -42,6 +44,7 @@ class DonaraStore extends ChangeNotifier {
   List<Donation> _donations = [];
   List<DonationRequest> _requests = [];
   List<DonationPost> _posts = [];
+  List<ChatThread> _chatThreads = [];
   AppSettings _settings = const AppSettings();
   int _receiptSequence = 1012;
 
@@ -65,6 +68,15 @@ class DonaraStore extends ChangeNotifier {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return List.unmodifiable(sorted);
   }
+
+  List<ChatThread> get chatThreads {
+    final sorted = [..._chatThreads]
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(sorted);
+  }
+
+  int get totalUnreadMessages =>
+      _chatThreads.fold<int>(0, (sum, t) => sum + t.unreadCount);
 
   int get openRequestCount => _requests
       .where((r) =>
@@ -103,6 +115,12 @@ class DonaraStore extends ChangeNotifier {
               DonationPost.fromJson,
             )
           : SeedData.posts();
+      _chatThreads = _prefs!.containsKey(_chatThreadsKey)
+          ? _decodeList(
+              _prefs!.getString(_chatThreadsKey),
+              ChatThread.fromJson,
+            )
+          : SeedData.chatThreads();
       final settingsRaw = _prefs!.getString(_settingsKey);
       if (settingsRaw != null) {
         _settings = AppSettings.fromJson(
@@ -116,6 +134,7 @@ class DonaraStore extends ChangeNotifier {
       _donations = SeedData.donations();
       _requests = SeedData.requests();
       _posts = SeedData.posts();
+      _chatThreads = SeedData.chatThreads();
       _settings = const AppSettings();
       _receiptSequence = 1012;
       await _persistAll();
@@ -165,6 +184,10 @@ class DonaraStore extends ChangeNotifier {
     await prefs.setString(
       _postsKey,
       jsonEncode(_posts.map((e) => e.toJson()).toList()),
+    );
+    await prefs.setString(
+      _chatThreadsKey,
+      jsonEncode(_chatThreads.map((e) => e.toJson()).toList()),
     );
     await prefs.setString(_settingsKey, jsonEncode(_settings.toJson()));
     await prefs.setInt(_receiptSeqKey, _receiptSequence);
@@ -502,6 +525,82 @@ class DonaraStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- In-App Chat CRUD ----------
+  ChatThread? chatThreadById(String id) {
+    for (final t in _chatThreads) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  Future<ChatThread> openOrCreateThread({
+    required String relatedId,
+    required String title,
+    required String contextLabel,
+    required String donorName,
+    required String receiverName,
+    CampaignCategory category = CampaignCategory.others,
+  }) async {
+    for (final existing in _chatThreads) {
+      if (relatedId.isNotEmpty && existing.relatedId == relatedId) {
+        return existing;
+      }
+    }
+    final thread = ChatThread(
+      id: Formatters.generateId('cht'),
+      relatedId: relatedId,
+      title: title,
+      contextLabel: contextLabel,
+      donorName: donorName,
+      receiverName: receiverName,
+      category: category,
+      updatedAt: DateTime.now(),
+    );
+    _chatThreads.insert(0, thread);
+    await _persistAll();
+    notifyListeners();
+    return thread;
+  }
+
+  Future<void> sendChatMessage(
+    String threadId, {
+    required String senderName,
+    required String senderRole,
+    required String text,
+  }) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    final idx = _chatThreads.indexWhere((t) => t.id == threadId);
+    if (idx == -1) return;
+
+    final thread = _chatThreads[idx];
+    final updatedMessages = [
+      ...thread.messages,
+      ChatMessage(
+        id: Formatters.generateId('cmsg'),
+        senderName: senderName.trim().isEmpty ? senderRole : senderName.trim(),
+        senderRole: senderRole,
+        text: clean,
+        sentAt: DateTime.now(),
+      ),
+    ];
+    _chatThreads[idx] = thread.copyWith(
+      messages: updatedMessages,
+      updatedAt: DateTime.now(),
+      unreadCount: 0,
+    );
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> markThreadRead(String threadId) async {
+    final idx = _chatThreads.indexWhere((t) => t.id == threadId);
+    if (idx == -1 || _chatThreads[idx].unreadCount == 0) return;
+    _chatThreads[idx] = _chatThreads[idx].copyWith(unreadCount: 0);
+    await _persistAll();
+    notifyListeners();
+  }
+
   // ---------- Settings ----------
   Future<void> updateSettings(AppSettings settings) async {
     _settings = settings;
@@ -515,6 +614,7 @@ class DonaraStore extends ChangeNotifier {
     _donations = SeedData.donations();
     _requests = SeedData.requests();
     _posts = SeedData.posts();
+    _chatThreads = SeedData.chatThreads();
     _receiptSequence = 1012;
     await _persistAll();
     notifyListeners();
@@ -526,6 +626,7 @@ class DonaraStore extends ChangeNotifier {
     _donations = [];
     _requests = [];
     _posts = [];
+    _chatThreads = [];
     await _persistAll();
     notifyListeners();
   }

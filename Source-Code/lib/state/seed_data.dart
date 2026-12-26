@@ -1,4 +1,5 @@
 import '../models/campaign.dart';
+import '../models/chat_thread.dart';
 import '../models/donation.dart';
 import '../models/donation_post.dart';
 import '../models/donation_request.dart';
@@ -343,6 +344,70 @@ class SeedData {
         pickupAvailable: true,
         status: PostStatus.available,
         createdAt: now.subtract(const Duration(days: 1)),
+      ),
+    ];
+  }
+
+  static List<ChatThread> chatThreads() {
+    final now = DateTime.now();
+    return [
+      ChatThread(
+        id: 'cht_1',
+        relatedId: 'req_1',
+        title: 'Dry Ration & Grocery Kits',
+        contextLabel: 'Donation Request',
+        donorName: 'Aarav Mehta',
+        receiverName: 'Sunrise Relief Shelter',
+        category: CampaignCategory.food,
+        updatedAt: now.subtract(const Duration(minutes: 28)),
+        unreadCount: 1,
+        messages: [
+          ChatMessage(
+            id: 'cmsg_1',
+            senderName: 'Aarav Mehta',
+            senderRole: 'Donor',
+            text:
+                'Hi! I have 20 sealed rice and lentil kits ready. Can I drop them off today around 5 PM?',
+            sentAt: now.subtract(const Duration(hours: 2)),
+          ),
+          ChatMessage(
+            id: 'cmsg_2',
+            senderName: 'Sunrise Relief Shelter',
+            senderRole: 'Receiver',
+            text:
+                'Yes, please! Our coordinator will be at the Velachery main gate at 5 PM. Thank you so much!',
+            sentAt: now.subtract(const Duration(minutes: 28)),
+          ),
+        ],
+      ),
+      ChatThread(
+        id: 'cht_2',
+        relatedId: 'pst_1',
+        title: '20 Gently Used Storybooks & Novels',
+        contextLabel: 'Posted Item',
+        donorName: 'Priya Nair',
+        receiverName: 'Govt Primary School Unit 4',
+        category: CampaignCategory.books,
+        updatedAt: now.subtract(const Duration(hours: 4)),
+        unreadCount: 0,
+        messages: [
+          ChatMessage(
+            id: 'cmsg_3',
+            senderName: 'Govt Primary School Unit 4',
+            senderRole: 'Receiver',
+            text:
+                'Hello Priya, our Grade 4 library would love these storybooks. Is pickup from Adyar possible?',
+            sentAt: now.subtract(const Duration(hours: 5)),
+          ),
+          ChatMessage(
+            id: 'cmsg_4',
+            senderName: 'Priya Nair',
+            senderRole: 'Donor',
+            text:
+                'Definitely! They are packed in one box and ready whenever your volunteer arrives.',
+            sentAt: now.subtract(const Duration(hours: 4)),
+          ),
+        ],
       ),
     ];
   }

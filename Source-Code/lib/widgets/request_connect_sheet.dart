@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/donation_request.dart';
+import '../screens/chat_room_screen.dart';
 import '../state/auth_store.dart';
 import '../state/donara_store.dart';
 import '../utils/formatters.dart';
@@ -508,22 +509,59 @@ class _RequestConnectSheetState extends State<_RequestConnectSheet> {
                             ),
                       ),
                       const Spacer(),
-                      SegmentedButton<String>(
-                        style: const ButtonStyle(
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                         ),
-                        segments: const [
-                          ButtonSegment(value: 'Donor', label: Text('Donor')),
-                          ButtonSegment(
-                            value: 'Receiver',
-                            label: Text('Receiver'),
-                          ),
-                        ],
-                        selected: {_senderRole},
-                        onSelectionChanged: (s) =>
-                            setState(() => _senderRole = s.first),
+                        onPressed: () async {
+                          final donor = request.acceptedByDonor ??
+                              widget.authStore?.currentUser?.fullName ??
+                              'Donor';
+                          final thread = await widget.store.openOrCreateThread(
+                            relatedId: request.id,
+                            title: request.title,
+                            contextLabel: 'Donation Request',
+                            donorName: donor,
+                            receiverName: request.requesterName,
+                            category: request.category,
+                          );
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => ChatRoomScreen(
+                                  threadId: thread.id,
+                                  store: widget.store,
+                                  authStore: widget.authStore,
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                        label: const Text('Full Chat'),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: SegmentedButton<String>(
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      segments: const [
+                        ButtonSegment(value: 'Donor', label: Text('Donor')),
+                        ButtonSegment(
+                          value: 'Receiver',
+                          label: Text('Receiver'),
+                        ),
+                      ],
+                      selected: {_senderRole},
+                      onSelectionChanged: (s) =>
+                          setState(() => _senderRole = s.first),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   if (request.messages.isEmpty)

@@ -6,6 +6,7 @@ import '../widgets/donation_tile.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/receipt_sheet.dart';
 import 'add_donation_sheet.dart';
+import 'chat_room_screen.dart';
 import 'donors_screen.dart';
 
 class DonorDetailScreen extends StatelessWidget {
@@ -39,6 +40,30 @@ class DonorDetailScreen extends StatelessWidget {
           appBar: AppBar(
             title: Text(donor.name),
             actions: [
+              IconButton(
+                tooltip: 'Message Donor',
+                onPressed: () async {
+                  final thread = await store.openOrCreateThread(
+                    relatedId: donor.id,
+                    title: 'Chat with ${donor.name}',
+                    contextLabel: 'Direct',
+                    donorName: donor.name,
+                    receiverName: 'Community Member',
+                  );
+                  if (context.mounted) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChatRoomScreen(
+                          threadId: thread.id,
+                          store: store,
+                        ),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+              ),
               IconButton(
                 tooltip: 'Edit',
                 onPressed: () =>

@@ -10,6 +10,7 @@ import '../state/auth_store.dart';
 import '../state/donara_store.dart';
 import '../utils/formatters.dart';
 import '../widgets/empty_state.dart';
+import 'chat_room_screen.dart';
 import 'post_donation_screen.dart';
 
 class DiscoverDonationsScreen extends StatefulWidget {
@@ -60,6 +61,7 @@ class _DiscoverDonationsScreenState extends State<DiscoverDonationsScreen> {
         post: post,
         donor: donor,
         store: widget.store,
+        authStore: widget.authStore,
       ),
     );
   }
@@ -603,11 +605,13 @@ class _DiscoveryDetailSheet extends StatelessWidget {
   final DonationPost post;
   final Donor? donor;
   final DonaraStore store;
+  final AuthStore? authStore;
 
   const _DiscoveryDetailSheet({
     required this.post,
     required this.donor,
     required this.store,
+    this.authStore,
   });
 
   @override
@@ -795,33 +799,71 @@ class _DiscoveryDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              FilledButton.icon(
-                onPressed: () async {
-                  final next = isAvailable
-                      ? PostStatus.claimed
-                      : PostStatus.available;
-                  await store.updateDonationPostStatus(post.id, next);
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          isAvailable
-                              ? 'Donation marked as claimed!'
-                              : 'Donation is available again.',
-                        ),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final receiver =
+                            authStore?.currentUser?.fullName ?? 'Receiver';
+                        final thread = await store.openOrCreateThread(
+                          relatedId: post.id,
+                          title: post.title,
+                          contextLabel: 'Posted Item',
+                          donorName: post.donorName,
+                          receiverName: receiver,
+                          category: post.category,
+                        );
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => ChatRoomScreen(
+                                threadId: thread.id,
+                                store: store,
+                                authStore: authStore,
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                      label: const Text('Message Donor'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final next = isAvailable
+                            ? PostStatus.claimed
+                            : PostStatus.available;
+                        await store.updateDonationPostStatus(post.id, next);
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                isAvailable
+                                    ? 'Donation marked as claimed!'
+                                    : 'Donation is available again.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      icon: Icon(
+                        isAvailable
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.replay_rounded,
                       ),
-                    );
-                  }
-                },
-                icon: Icon(
-                  isAvailable
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.replay_rounded,
-                ),
-                label: Text(
-                  isAvailable ? 'Claim This Donation' : 'Mark as Available',
-                ),
+                      label: Text(
+                        isAvailable ? 'Claim' : 'Available',
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
