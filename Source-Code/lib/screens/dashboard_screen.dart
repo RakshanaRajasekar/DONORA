@@ -14,6 +14,7 @@ import '../widgets/stat_card.dart';
 import 'add_donation_sheet.dart';
 import 'campaign_detail_screen.dart';
 import 'campaigns_screen.dart';
+import 'project_details_screen.dart';
 import 'settings_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -110,6 +111,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Project Details',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => ProjectDetailsScreen(store: store),
+                ),
+              );
+            },
+            icon: const Icon(Icons.info_outline_rounded),
+          ),
           IconButton(
             tooltip: 'Request Donation',
             onPressed: _openAddRequestSheet,

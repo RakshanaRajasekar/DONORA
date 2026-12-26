@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/app_settings.dart';
 import '../state/auth_store.dart';
 import '../state/donara_store.dart';
+import 'project_details_screen.dart';
 import 'welcome_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -284,6 +285,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: const Text('Project Details'),
+                  subtitle: const Text(
+                    'Domain, problem, solution, outcome & amount paid',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ProjectDetailsScreen(store: widget.store),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.help_outline_rounded),
                   title: const Text('How to donate items'),

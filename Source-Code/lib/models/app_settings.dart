@@ -8,6 +8,8 @@ class AppSettings {
   final String currencyCode;
   final String currencySymbol;
   final ThemeMode themeMode;
+  final double projectAmountPaid;
+  final String projectPaymentNote;
 
   const AppSettings({
     this.organizationName = 'Donara Foundation',
@@ -17,6 +19,8 @@ class AppSettings {
     this.currencyCode = 'INR',
     this.currencySymbol = '₹',
     this.themeMode = ThemeMode.system,
+    this.projectAmountPaid = 0,
+    this.projectPaymentNote = 'Not yet recorded',
   });
 
   static const List<Map<String, String>> supportedCurrencies = [
@@ -34,6 +38,8 @@ class AppSettings {
     String? currencyCode,
     String? currencySymbol,
     ThemeMode? themeMode,
+    double? projectAmountPaid,
+    String? projectPaymentNote,
   }) {
     return AppSettings(
       organizationName: organizationName ?? this.organizationName,
@@ -43,6 +49,8 @@ class AppSettings {
       currencyCode: currencyCode ?? this.currencyCode,
       currencySymbol: currencySymbol ?? this.currencySymbol,
       themeMode: themeMode ?? this.themeMode,
+      projectAmountPaid: projectAmountPaid ?? this.projectAmountPaid,
+      projectPaymentNote: projectPaymentNote ?? this.projectPaymentNote,
     );
   }
 
@@ -54,6 +62,8 @@ class AppSettings {
         'currencyCode': currencyCode,
         'currencySymbol': currencySymbol,
         'themeMode': themeMode.name,
+        'projectAmountPaid': projectAmountPaid,
+        'projectPaymentNote': projectPaymentNote,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -70,6 +80,9 @@ class AppSettings {
       currencyCode: (json['currencyCode'] as String?) ?? 'INR',
       currencySymbol: (json['currencySymbol'] as String?) ?? '₹',
       themeMode: mode,
+      projectAmountPaid: (json['projectAmountPaid'] as num?)?.toDouble() ?? 0,
+      projectPaymentNote:
+          (json['projectPaymentNote'] as String?) ?? 'Not yet recorded',
     );
   }
 }
