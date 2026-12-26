@@ -16,6 +16,7 @@ import '../widgets/stat_card.dart';
 import 'add_donation_sheet.dart';
 import 'campaign_detail_screen.dart';
 import 'campaigns_screen.dart';
+import 'global_search_screen.dart';
 import 'post_donation_screen.dart';
 import 'project_details_screen.dart';
 import 'request_donation_screen.dart';
@@ -51,6 +52,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _matchesQuery(String text) {
     if (_query.isEmpty) return true;
     return text.toLowerCase().contains(_query);
+  }
+
+  void _openGlobalSearch([String initial = '']) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => GlobalSearchScreen(
+          store: widget.store,
+          initialQuery: initial,
+          onSelectCategory: (cat) {
+            setState(() => _selectedCategory = cat);
+          },
+        ),
+      ),
+    );
   }
 
   void _openPostDonationScreen() {
@@ -188,11 +204,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 8),
           ],
 
-          // Search Bar
+          // Search Bar (searches guides, requests, available donations, categories, members)
           TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: 'Search donations, requests, categories...',
+              hintText: 'Search guides, requests, donations, members...',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _query.isNotEmpty
                   ? IconButton(
@@ -203,8 +219,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         setState(() => _query = '');
                       },
                     )
-                  : null,
+                  : IconButton(
+                      tooltip: 'Open full search',
+                      icon: const Icon(Icons.tune_rounded),
+                      onPressed: () => _openGlobalSearch(_searchCtrl.text),
+                    ),
             ),
+            onSubmitted: _openGlobalSearch,
             onChanged: (value) =>
                 setState(() => _query = value.trim().toLowerCase()),
           ),
