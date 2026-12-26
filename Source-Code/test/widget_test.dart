@@ -136,7 +136,8 @@ void main() {
     expect(auth.isLockedOut, isTrue);
   });
 
-  testWidgets('DonaraApp shows splash screen then auth screen when signed out',
+  testWidgets(
+      'DonaraApp shows splash screen, welcome guide, then auth screen when signed out',
       (tester) async {
     final store = DonaraStore();
     final auth = AuthStore();
@@ -150,6 +151,28 @@ void main() {
     expect(find.text('Empowering Generosity'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 2200));
+    await tester.pumpAndSettle();
+
+    // Welcome page slide 1
+    expect(find.text('Give, Request &\nLift Your Community'), findsOneWidget);
+
+    // Advance to slide 2 (donate items)
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to Donate\nItems & Essentials'), findsOneWidget);
+
+    // Advance to slide 3 (request a donation)
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to Request\na Donation'), findsOneWidget);
+
+    // Advance to slide 4 (help your community)
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('How You Can Help\nYour Community'), findsOneWidget);
+
+    // Skip to Auth screen
+    await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     expect(find.text('Email / Password'), findsOneWidget);
     expect(find.text('Phone + OTP'), findsOneWidget);

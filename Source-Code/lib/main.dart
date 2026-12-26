@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/auth/auth_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/splash_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'state/auth_store.dart';
 import 'state/donara_store.dart';
 import 'theme/app_theme.dart';
@@ -68,6 +69,12 @@ class _DonaraAppState extends State<DonaraApp> {
         Widget activeScreen;
         if (!ready) {
           activeScreen = const SplashScreen(key: ValueKey('splash'));
+        } else if (!widget.store.hasSeenWelcome &&
+            !widget.authStore.isAuthenticated) {
+          activeScreen = WelcomeScreen(
+            key: const ValueKey('welcome'),
+            onGetStarted: widget.store.markWelcomeSeen,
+          );
         } else if (!widget.authStore.isAuthenticated) {
           activeScreen = AuthScreen(
             key: const ValueKey('auth'),

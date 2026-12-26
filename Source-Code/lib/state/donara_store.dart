@@ -27,9 +27,11 @@ class DonaraStore extends ChangeNotifier {
   static const _donationsKey = 'donara_donations_v1';
   static const _settingsKey = 'donara_settings_v1';
   static const _receiptSeqKey = 'donara_receipt_seq_v1';
+  static const _seenWelcomeKey = 'donara_seen_welcome_v1';
 
   SharedPreferences? _prefs;
   bool _isLoaded = false;
+  bool _hasSeenWelcome = false;
 
   List<Campaign> _campaigns = [];
   List<Donor> _donors = [];
@@ -38,6 +40,7 @@ class DonaraStore extends ChangeNotifier {
   int _receiptSequence = 1012;
 
   bool get isLoaded => _isLoaded;
+  bool get hasSeenWelcome => _hasSeenWelcome;
   List<Campaign> get campaigns => List.unmodifiable(_campaigns);
   List<Donor> get donors => List.unmodifiable(_donors);
   List<Donation> get donations {
@@ -80,7 +83,14 @@ class DonaraStore extends ChangeNotifier {
       await _persistAll();
     }
 
+    _hasSeenWelcome = _prefs!.getBool(_seenWelcomeKey) ?? false;
     _isLoaded = true;
+    notifyListeners();
+  }
+
+  Future<void> markWelcomeSeen() async {
+    _hasSeenWelcome = true;
+    await _prefs?.setBool(_seenWelcomeKey, true);
     notifyListeners();
   }
 
