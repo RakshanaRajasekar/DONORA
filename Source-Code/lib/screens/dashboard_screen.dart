@@ -16,6 +16,7 @@ import '../widgets/stat_card.dart';
 import 'add_donation_sheet.dart';
 import 'campaign_detail_screen.dart';
 import 'campaigns_screen.dart';
+import 'community_requests_screen.dart';
 import 'discover_donations_screen.dart';
 import 'global_search_screen.dart';
 import 'post_donation_screen.dart';
@@ -483,6 +484,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
               ),
               const Spacer(),
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => CommunityRequestsScreen(
+                        store: store,
+                        authStore: widget.authStore,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('View all'),
+              ),
               TextButton.icon(
                 onPressed: _openAddRequestSheet,
                 icon: const Icon(Icons.add_rounded, size: 17),
