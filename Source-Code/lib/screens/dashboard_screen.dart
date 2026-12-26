@@ -7,7 +7,6 @@ import '../models/donation_post.dart';
 import '../models/donation_request.dart';
 import '../state/auth_store.dart';
 import '../state/donara_store.dart';
-import '../utils/formatters.dart';
 import '../widgets/campaign_progress_card.dart';
 import '../widgets/donara_logo.dart';
 import '../widgets/donation_tile.dart';
@@ -19,6 +18,7 @@ import 'campaign_detail_screen.dart';
 import 'campaigns_screen.dart';
 import 'post_donation_screen.dart';
 import 'project_details_screen.dart';
+import 'request_donation_screen.dart';
 import 'settings_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -66,16 +66,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _openAddRequestSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => _AddRequestSheet(
-        store: widget.store,
-        defaultRequester: widget.authStore?.currentUser?.fullName ?? '',
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => RequestDonationScreen(
+          store: widget.store,
+          defaultRequester: widget.authStore?.currentUser?.fullName ?? '',
+        ),
       ),
     );
   }
@@ -959,191 +956,6 @@ class _DonationRequestCard extends StatelessWidget {
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AddRequestSheet extends StatefulWidget {
-  final DonaraStore store;
-  final String defaultRequester;
-
-  const _AddRequestSheet({
-    required this.store,
-    this.defaultRequester = '',
-  });
-
-  @override
-  State<_AddRequestSheet> createState() => _AddRequestSheetState();
-}
-
-class _AddRequestSheetState extends State<_AddRequestSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _titleCtrl = TextEditingController();
-  late final TextEditingController _requesterCtrl;
-  final _qtyCtrl = TextEditingController();
-  final _locationCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
-  CampaignCategory _category = CampaignCategory.food;
-  RequestUrgency _urgency = RequestUrgency.medium;
-
-  @override
-  void initState() {
-    super.initState();
-    _requesterCtrl = TextEditingController(text: widget.defaultRequester);
-  }
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _requesterCtrl.dispose();
-    _qtyCtrl.dispose();
-    _locationCtrl.dispose();
-    _descCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    await widget.store.addRequest(
-      DonationRequest(
-        id: Formatters.generateId('req'),
-        title: _titleCtrl.text.trim(),
-        requesterName: _requesterCtrl.text.trim(),
-        category: _category,
-        quantityNeeded: _qtyCtrl.text.trim(),
-        location: _locationCtrl.text.trim(),
-        description: _descCtrl.text.trim(),
-        urgency: _urgency,
-        createdAt: DateTime.now(),
-      ),
-    );
-    if (mounted) Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 4, 20, bottomInset + 20),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Post Donation Request',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Item / Need Title',
-                  hintText: 'e.g. Dry Ration Kits',
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Enter a title' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _requesterCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Requester / Organization',
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Enter requester name'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<CampaignCategory>(
-                      initialValue: _category,
-                      decoration: const InputDecoration(labelText: 'Category'),
-                      items: CampaignCategory.values
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(
-                                c.label,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _category = v);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<RequestUrgency>(
-                      initialValue: _urgency,
-                      decoration: const InputDecoration(labelText: 'Urgency'),
-                      items: RequestUrgency.values
-                          .map(
-                            (u) => DropdownMenuItem(
-                              value: u,
-                              child: Text(u.label),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _urgency = v);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _qtyCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Quantity',
-                        hintText: '20 kits',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _locationCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Location',
-                        hintText: 'City / Area',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _descCtrl,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Details',
-                  hintText: 'Explain who this helps and drop-off instructions',
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _save,
-                icon: const Icon(Icons.send_rounded, size: 18),
-                label: const Text('Submit Request'),
-              ),
-            ],
-          ),
         ),
       ),
     );
