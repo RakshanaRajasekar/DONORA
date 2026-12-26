@@ -1,0 +1,255 @@
+import '../models/campaign.dart';
+import '../models/donation.dart';
+import '../models/donor.dart';
+
+class SeedData {
+  static List<Campaign> campaigns() {
+    final now = DateTime.now();
+    return [
+      Campaign(
+        id: 'cmp_1',
+        title: 'Clean Water for Villages',
+        description:
+            'Installing solar-powered water purification kiosks across 12 rural communities to ensure safe drinking water year-round.',
+        category: CampaignCategory.community,
+        goalAmount: 250000,
+        startDate: now.subtract(const Duration(days: 45)),
+        endDate: now.add(const Duration(days: 38)),
+        status: CampaignStatus.active,
+      ),
+      Campaign(
+        id: 'cmp_2',
+        title: 'School Kits & Scholarships',
+        description:
+            'Providing backpacks, textbooks, uniforms, and annual tuition support for 300 first-generation learners.',
+        category: CampaignCategory.education,
+        goalAmount: 180000,
+        startDate: now.subtract(const Duration(days: 60)),
+        endDate: now.add(const Duration(days: 22)),
+        status: CampaignStatus.active,
+      ),
+      Campaign(
+        id: 'cmp_3',
+        title: 'Mobile Health Clinics',
+        description:
+            'Deploying weekend diagnostic vans with essential medicines, eye checkups, and maternal care outreach.',
+        category: CampaignCategory.healthcare,
+        goalAmount: 320000,
+        startDate: now.subtract(const Duration(days: 30)),
+        endDate: now.add(const Duration(days: 65)),
+        status: CampaignStatus.active,
+      ),
+      Campaign(
+        id: 'cmp_4',
+        title: 'Community Kitchen Meals',
+        description:
+            'Serving fresh, nutritious daily meals to seniors, daily-wage workers, and shelter residents.',
+        category: CampaignCategory.foodRelief,
+        goalAmount: 120000,
+        startDate: now.subtract(const Duration(days: 90)),
+        endDate: now.subtract(const Duration(days: 5)),
+        status: CampaignStatus.completed,
+      ),
+      Campaign(
+        id: 'cmp_5',
+        title: 'Urban Tree Plantation Drive',
+        description:
+            'Planting 5,000 native saplings along city lakes and school campuses with 2-year maintenance care.',
+        category: CampaignCategory.environment,
+        goalAmount: 95000,
+        startDate: now.subtract(const Duration(days: 14)),
+        endDate: now.add(const Duration(days: 49)),
+        status: CampaignStatus.active,
+      ),
+    ];
+  }
+
+  static List<Donor> donors() {
+    final now = DateTime.now();
+    return [
+      Donor(
+        id: 'dnr_1',
+        name: 'Aarav Mehta',
+        email: 'aarav.mehta@example.com',
+        phone: '+91 98201 44120',
+        address: 'Indiranagar, Bengaluru',
+        tier: DonorTier.major,
+        notes: 'Prefers annual impact reports and email receipts.',
+        joinedAt: now.subtract(const Duration(days: 210)),
+      ),
+      Donor(
+        id: 'dnr_2',
+        name: 'Priya Nair',
+        email: 'priya.nair@example.com',
+        phone: '+91 98450 77321',
+        address: 'Adyar, Chennai',
+        tier: DonorTier.recurring,
+        notes: 'Monthly supporter for education initiatives.',
+        joinedAt: now.subtract(const Duration(days: 185)),
+      ),
+      Donor(
+        id: 'dnr_3',
+        name: 'GreenLeaf Technologies',
+        email: 'csr@greenleaftech.com',
+        phone: '+91 80 4123 9980',
+        address: 'Hitech City, Hyderabad',
+        tier: DonorTier.corporate,
+        notes: 'CSR partner matching employee donations.',
+        joinedAt: now.subtract(const Duration(days: 140)),
+      ),
+      Donor(
+        id: 'dnr_4',
+        name: 'Rohan Kulkarni',
+        email: 'rohan.k@example.com',
+        phone: '+91 97654 22190',
+        address: 'Kothrud, Pune',
+        tier: DonorTier.supporter,
+        joinedAt: now.subtract(const Duration(days: 92)),
+      ),
+      Donor(
+        id: 'dnr_5',
+        name: 'Meera Sundaram',
+        email: 'meera.s@example.com',
+        phone: '+91 94440 88211',
+        address: 'Mylapore, Chennai',
+        tier: DonorTier.recurring,
+        notes: 'Supports food relief and healthcare drives.',
+        joinedAt: now.subtract(const Duration(days: 120)),
+      ),
+      Donor(
+        id: 'dnr_6',
+        name: 'Vikramaditya Rao',
+        email: 'vikram.rao@example.com',
+        phone: '+91 99001 55432',
+        address: 'Jayanagar, Bengaluru',
+        tier: DonorTier.major,
+        joinedAt: now.subtract(const Duration(days: 75)),
+      ),
+    ];
+  }
+
+  static List<Donation> donations() {
+    final now = DateTime.now();
+    return [
+      Donation(
+        id: 'don_1',
+        receiptNumber: 'DNR-2026-1001',
+        donorId: 'dnr_3',
+        campaignId: 'cmp_1',
+        amount: 75000,
+        date: now.subtract(const Duration(days: 2)),
+        paymentMethod: PaymentMethod.bankTransfer,
+        status: DonationStatus.completed,
+        notes: 'Q4 CSR grant tranche 1',
+      ),
+      Donation(
+        id: 'don_2',
+        receiptNumber: 'DNR-2026-1002',
+        donorId: 'dnr_1',
+        campaignId: 'cmp_3',
+        amount: 50000,
+        date: now.subtract(const Duration(days: 5)),
+        paymentMethod: PaymentMethod.card,
+        status: DonationStatus.completed,
+        notes: 'For mobile diagnostic equipment',
+      ),
+      Donation(
+        id: 'don_3',
+        receiptNumber: 'DNR-2026-1003',
+        donorId: 'dnr_2',
+        campaignId: 'cmp_2',
+        amount: 12000,
+        date: now.subtract(const Duration(days: 8)),
+        paymentMethod: PaymentMethod.upi,
+        status: DonationStatus.completed,
+        isRecurring: true,
+        notes: 'Monthly scholarship pledge',
+      ),
+      Donation(
+        id: 'don_4',
+        receiptNumber: 'DNR-2026-1004',
+        donorId: 'dnr_6',
+        campaignId: 'cmp_1',
+        amount: 40000,
+        date: now.subtract(const Duration(days: 15)),
+        paymentMethod: PaymentMethod.cheque,
+        status: DonationStatus.pending,
+        notes: 'Cheque awaiting bank clearance',
+      ),
+      Donation(
+        id: 'don_5',
+        receiptNumber: 'DNR-2026-1005',
+        donorId: 'dnr_5',
+        campaignId: 'cmp_4',
+        amount: 15000,
+        date: now.subtract(const Duration(days: 24)),
+        paymentMethod: PaymentMethod.upi,
+        status: DonationStatus.completed,
+        isRecurring: true,
+      ),
+      Donation(
+        id: 'don_6',
+        receiptNumber: 'DNR-2026-1006',
+        donorId: 'dnr_4',
+        campaignId: 'cmp_5',
+        amount: 8500,
+        date: now.subtract(const Duration(days: 33)),
+        paymentMethod: PaymentMethod.cash,
+        status: DonationStatus.completed,
+        notes: 'Collected at lake cleanup event',
+      ),
+      Donation(
+        id: 'don_7',
+        receiptNumber: 'DNR-2026-1007',
+        donorId: 'dnr_3',
+        campaignId: 'cmp_2',
+        amount: 95000,
+        date: now.subtract(const Duration(days: 52)),
+        paymentMethod: PaymentMethod.bankTransfer,
+        status: DonationStatus.completed,
+        notes: 'Annual school kit sponsorship',
+      ),
+      Donation(
+        id: 'don_8',
+        receiptNumber: 'DNR-2026-1008',
+        donorId: 'dnr_1',
+        campaignId: 'cmp_4',
+        amount: 108000,
+        date: now.subtract(const Duration(days: 68)),
+        paymentMethod: PaymentMethod.bankTransfer,
+        status: DonationStatus.completed,
+      ),
+      Donation(
+        id: 'don_9',
+        receiptNumber: 'DNR-2026-1009',
+        donorId: 'dnr_5',
+        campaignId: 'cmp_3',
+        amount: 60000,
+        date: now.subtract(const Duration(days: 95)),
+        paymentMethod: PaymentMethod.card,
+        status: DonationStatus.completed,
+      ),
+      Donation(
+        id: 'don_10',
+        receiptNumber: 'DNR-2026-1010',
+        donorId: 'dnr_2',
+        campaignId: 'cmp_2',
+        amount: 12000,
+        date: now.subtract(const Duration(days: 125)),
+        paymentMethod: PaymentMethod.upi,
+        status: DonationStatus.completed,
+        isRecurring: true,
+      ),
+      Donation(
+        id: 'don_11',
+        receiptNumber: 'DNR-2026-1011',
+        donorId: 'dnr_4',
+        campaignId: 'cmp_5',
+        amount: 25000,
+        date: now.subtract(const Duration(days: 155)),
+        paymentMethod: PaymentMethod.upi,
+        status: DonationStatus.completed,
+      ),
+    ];
+  }
+}

@@ -1,0 +1,358 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/app_settings.dart';
+import '../models/campaign.dart';
+import '../models/donation.dart';
+import '../models/donor.dart';
+import '../utils/formatters.dart';
+import 'seed_data.dart';
+
+class MonthlySummary {
+  final DateTime month;
+  final double total;
+  final int count;
+
+  const MonthlySummary({
+    required this.month,
+    required this.total,
+    required this.count,
+  });
+}
+
+class DonaraStore extends ChangeNotifier {
+  static const _campaignsKey = 'donara_campaigns_v1';
+  static const _donorsKey = 'donara_donors_v1';
+  static const _donationsKey = 'donara_donations_v1';
+  static const _settingsKey = 'donara_settings_v1';
+  static const _receiptSeqKey = 'donara_receipt_seq_v1';
+
+  SharedPreferences? _prefs;
+  bool _isLoaded = false;
+
+  List<Campaign> _campaigns = [];
+  List<Donor> _donors = [];
+  List<Donation> _donations = [];
+  AppSettings _settings = const AppSettings();
+  int _receiptSequence = 1012;
+
+  bool get isLoaded => _isLoaded;
+  List<Campaign> get campaigns => List.unmodifiable(_campaigns);
+  List<Donor> get donors => List.unmodifiable(_donors);
+  List<Donation> get donations {
+    final sorted = [..._donations]..sort((a, b) => b.date.compareTo(a.date));
+    return List.unmodifiable(sorted);
+  }
+
+  AppSettings get settings => _settings;
+
+  Future<void> init({SharedPreferences? prefs}) async {
+    _prefs = prefs ?? await SharedPreferences.getInstance();
+    final hasData = _prefs!.containsKey(_campaignsKey);
+
+    if (hasData) {
+      _campaigns = _decodeList(
+        _prefs!.getString(_campaignsKey),
+        Campaign.fromJson,
+      );
+      _donors = _decodeList(
+        _prefs!.getString(_donorsKey),
+        Donor.fromJson,
+      );
+      _donations = _decodeList(
+        _prefs!.getString(_donationsKey),
+        Donation.fromJson,
+      );
+      final settingsRaw = _prefs!.getString(_settingsKey);
+      if (settingsRaw != null) {
+        _settings = AppSettings.fromJson(
+          jsonDecode(settingsRaw) as Map<String, dynamic>,
+        );
+      }
+      _receiptSequence = _prefs!.getInt(_receiptSeqKey) ?? 1012;
+    } else {
+      _campaigns = SeedData.campaigns();
+      _donors = SeedData.donors();
+      _donations = SeedData.donations();
+      _settings = const AppSettings();
+      _receiptSequence = 1012;
+      await _persistAll();
+    }
+
+    _isLoaded = true;
+    notifyListeners();
+  }
+
+  List<T> _decodeList<T>(
+    String? raw,
+    T Function(Map<String, dynamic>) fromJson,
+  ) {
+    if (raw == null || raw.isEmpty) return [];
+    final list = jsonDecode(raw) as List<dynamic>;
+    return list
+        .map((item) => fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> _persistAll() async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await prefs.setString(
+      _campaignsKey,
+      jsonEncode(_campaigns.map((e) => e.toJson()).toList()),
+    );
+    await prefs.setString(
+      _donorsKey,
+      jsonEncode(_donors.map((e) => e.toJson()).toList()),
+    );
+    await prefs.setString(
+      _donationsKey,
+      jsonEncode(_donations.map((e) => e.toJson()).toList()),
+    );
+    await prefs.setString(_settingsKey, jsonEncode(_settings.toJson()));
+    await prefs.setInt(_receiptSeqKey, _receiptSequence);
+  }
+
+  // ---------- Lookups ----------
+  Campaign? campaignById(String id) {
+    for (final c in _campaigns) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Donor? donorById(String id) {
+    for (final d in _donors) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
+  // ---------- Computed Metrics ----------
+  double get totalCollected => _donations
+      .where((d) => d.status == DonationStatus.completed)
+      .fold(0.0, (sum, d) => sum + d.amount);
+
+  double get totalPending => _donations
+      .where((d) => d.status == DonationStatus.pending)
+      .fold(0.0, (sum, d) => sum + d.amount);
+
+  int get completedDonationCount =>
+      _donations.where((d) => d.status == DonationStatus.completed).length;
+
+  int get activeCampaignCount =>
+      _campaigns.where((c) => c.status == CampaignStatus.active).length;
+
+  double get averageDonation {
+    final completed =
+        _donations.where((d) => d.status == DonationStatus.completed).toList();
+    if (completed.isEmpty) return 0;
+    return completed.fold(0.0, (s, d) => s + d.amount) / completed.length;
+  }
+
+  double get thisMonthTotal {
+    final now = DateTime.now();
+    return _donations
+        .where((d) =>
+            d.status == DonationStatus.completed &&
+            d.date.year == now.year &&
+            d.date.month == now.month)
+        .fold(0.0, (sum, d) => sum + d.amount);
+  }
+
+  double raisedForCampaign(String campaignId) {
+    return _donations
+        .where((d) =>
+            d.campaignId == campaignId && d.status == DonationStatus.completed)
+        .fold(0.0, (sum, d) => sum + d.amount);
+  }
+
+  int donationCountForCampaign(String campaignId) =>
+      _donations.where((d) => d.campaignId == campaignId).length;
+
+  List<Donation> donationsForCampaign(String campaignId) =>
+      donations.where((d) => d.campaignId == campaignId).toList();
+
+  double totalDonatedByDonor(String donorId) {
+    return _donations
+        .where((d) => d.donorId == donorId && d.status == DonationStatus.completed)
+        .fold(0.0, (sum, d) => sum + d.amount);
+  }
+
+  List<Donation> donationsByDonor(String donorId) =>
+      donations.where((d) => d.donorId == donorId).toList();
+
+  List<MonthlySummary> lastSixMonthsSummary() {
+    final now = DateTime.now();
+    final List<MonthlySummary> result = [];
+    for (int i = 5; i >= 0; i--) {
+      final monthDate = DateTime(now.year, now.month - i, 1);
+      final matches = _donations.where((d) =>
+          d.status == DonationStatus.completed &&
+          d.date.year == monthDate.year &&
+          d.date.month == monthDate.month);
+      final total = matches.fold(0.0, (s, d) => s + d.amount);
+      result.add(
+        MonthlySummary(month: monthDate, total: total, count: matches.length),
+      );
+    }
+    return result;
+  }
+
+  Map<PaymentMethod, double> totalsByPaymentMethod() {
+    final map = <PaymentMethod, double>{};
+    for (final method in PaymentMethod.values) {
+      final sum = _donations
+          .where((d) =>
+              d.status == DonationStatus.completed && d.paymentMethod == method)
+          .fold(0.0, (s, d) => s + d.amount);
+      if (sum > 0) map[method] = sum;
+    }
+    return map;
+  }
+
+  Map<CampaignCategory, double> totalsByCategory() {
+    final map = <CampaignCategory, double>{};
+    for (final donation in _donations) {
+      if (donation.status != DonationStatus.completed) continue;
+      final campaign = campaignById(donation.campaignId);
+      final category = campaign?.category ?? CampaignCategory.community;
+      map[category] = (map[category] ?? 0) + donation.amount;
+    }
+    return map;
+  }
+
+  String nextReceiptNumber() {
+    final year = DateTime.now().year;
+    final num = _receiptSequence++;
+    return 'DNR-$year-$num';
+  }
+
+  String formatAmount(double amount) =>
+      Formatters.currency(amount, symbol: _settings.currencySymbol);
+
+  String formatCompact(double amount) =>
+      Formatters.compactCurrency(amount, symbol: _settings.currencySymbol);
+
+  // ---------- Campaign CRUD ----------
+  Future<void> addCampaign(Campaign campaign) async {
+    _campaigns.insert(0, campaign);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> updateCampaign(Campaign campaign) async {
+    final idx = _campaigns.indexWhere((c) => c.id == campaign.id);
+    if (idx == -1) return;
+    _campaigns[idx] = campaign;
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> deleteCampaign(String id) async {
+    _campaigns.removeWhere((c) => c.id == id);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  // ---------- Donor CRUD ----------
+  Future<void> addDonor(Donor donor) async {
+    _donors.insert(0, donor);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> updateDonor(Donor donor) async {
+    final idx = _donors.indexWhere((d) => d.id == donor.id);
+    if (idx == -1) return;
+    _donors[idx] = donor;
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> deleteDonor(String id) async {
+    _donors.removeWhere((d) => d.id == id);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  // ---------- Donation CRUD ----------
+  Future<void> addDonation(Donation donation) async {
+    _donations.insert(0, donation);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> updateDonation(Donation donation) async {
+    final idx = _donations.indexWhere((d) => d.id == donation.id);
+    if (idx == -1) return;
+    _donations[idx] = donation;
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> deleteDonation(String id) async {
+    _donations.removeWhere((d) => d.id == id);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> markDonationStatus(String id, DonationStatus status) async {
+    final idx = _donations.indexWhere((d) => d.id == id);
+    if (idx == -1) return;
+    _donations[idx] = _donations[idx].copyWith(status: status);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  // ---------- Settings ----------
+  Future<void> updateSettings(AppSettings settings) async {
+    _settings = settings;
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> resetToSampleData() async {
+    _campaigns = SeedData.campaigns();
+    _donors = SeedData.donors();
+    _donations = SeedData.donations();
+    _receiptSequence = 1012;
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> clearAllData() async {
+    _campaigns = [];
+    _donors = [];
+    _donations = [];
+    await _persistAll();
+    notifyListeners();
+  }
+
+  // ---------- Export ----------
+  String exportDonationsCsv() {
+    final buffer = StringBuffer();
+    buffer.writeln(
+      'Receipt,Date,Donor,Campaign,Amount,Currency,Method,Status,Recurring,Notes',
+    );
+    for (final d in donations) {
+      final donorName = donorById(d.donorId)?.name ?? 'Unknown Donor';
+      final campaignTitle =
+          campaignById(d.campaignId)?.title ?? 'General Fund';
+      buffer.writeln([
+        Formatters.escapeCsv(d.receiptNumber),
+        Formatters.date(d.date),
+        Formatters.escapeCsv(donorName),
+        Formatters.escapeCsv(campaignTitle),
+        d.amount.toStringAsFixed(2),
+        _settings.currencyCode,
+        d.paymentMethod.label,
+        d.status.label,
+        d.isRecurring ? 'Yes' : 'No',
+        Formatters.escapeCsv(d.notes),
+      ].join(','));
+    }
+    return buffer.toString();
+  }
+}
