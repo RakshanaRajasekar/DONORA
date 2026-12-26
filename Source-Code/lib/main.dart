@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_shell.dart';
+import 'screens/splash_screen.dart';
 import 'state/donara_store.dart';
 import 'theme/app_theme.dart';
 
@@ -11,66 +13,66 @@ void main() {
   store.init();
 }
 
-class DonaraApp extends StatelessWidget {
+class DonaraApp extends StatefulWidget {
   final DonaraStore store;
-  const DonaraApp({super.key, required this.store});
+  final bool enableSplashDelay;
+
+  const DonaraApp({
+    super.key,
+    required this.store,
+    this.enableSplashDelay = true,
+  });
+
+  @override
+  State<DonaraApp> createState() => _DonaraAppState();
+}
+
+class _DonaraAppState extends State<DonaraApp> {
+  bool _splashDone = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.enableSplashDelay) {
+      _splashDone = true;
+    } else {
+      _timer = Timer(const Duration(milliseconds: 2400), () {
+        if (mounted) {
+          setState(() => _splashDone = true);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: store,
+      listenable: widget.store,
       builder: (context, _) {
+        final ready = widget.store.isLoaded && _splashDone;
         return MaterialApp(
           title: 'Donara',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
-          themeMode: store.settings.themeMode,
-          home: store.isLoaded
-              ? HomeShell(store: store)
-              : const _SplashScreen(),
+          themeMode: widget.store.settings.themeMode,
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 520),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeIn,
+            child: ready
+                ? HomeShell(key: const ValueKey('home'), store: widget.store)
+                : const SplashScreen(key: ValueKey('splash')),
+          ),
         );
       },
-    );
-  }
-}
-
-class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: cs.primary,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: const Icon(
-                Icons.volunteer_activism_rounded,
-                size: 48,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Donara',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.6,
-                  ),
-            ),
-            const SizedBox(height: 20),
-            const CircularProgressIndicator(),
-          ],
-        ),
-      ),
     );
   }
 }

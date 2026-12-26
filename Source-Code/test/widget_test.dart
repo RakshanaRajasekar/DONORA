@@ -63,11 +63,28 @@ void main() {
     expect(csv, contains('Test Relief Fund'));
   });
 
-  testWidgets('DonaraApp renders dashboard and switches tabs', (tester) async {
+  testWidgets('DonaraApp renders splash screen branding', (tester) async {
     final store = DonaraStore();
     await store.init();
 
     await tester.pumpWidget(DonaraApp(store: store));
+    await tester.pump(const Duration(milliseconds: 900));
+
+    expect(find.text('Donara'), findsOneWidget);
+    expect(find.text('Empowering Generosity'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 2200));
+    await tester.pumpAndSettle();
+    expect(find.text('Total Raised'), findsOneWidget);
+  });
+
+  testWidgets('DonaraApp renders dashboard and switches tabs', (tester) async {
+    final store = DonaraStore();
+    await store.init();
+
+    await tester.pumpWidget(
+      DonaraApp(store: store, enableSplashDelay: false),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Donara'), findsOneWidget);

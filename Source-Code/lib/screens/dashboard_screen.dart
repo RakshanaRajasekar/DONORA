@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/campaign.dart';
 import '../state/donara_store.dart';
 import '../widgets/campaign_progress_card.dart';
+import '../widgets/donara_logo.dart';
 import '../widgets/donation_tile.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/receipt_sheet.dart';
@@ -33,22 +34,11 @@ class DashboardScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: const Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: cs.primary,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.volunteer_activism_rounded,
-                size: 18,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text('Donara'),
+            DonaraLogo(size: 34, showGlow: false),
+            SizedBox(width: 10),
+            Text('Donara'),
           ],
         ),
         actions: [
