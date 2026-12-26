@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_settings.dart';
 import '../models/campaign.dart';
 import '../models/donation.dart';
+import '../models/donation_post.dart';
 import '../models/donation_request.dart';
 import '../models/donor.dart';
 import '../utils/formatters.dart';
@@ -27,6 +28,7 @@ class DonaraStore extends ChangeNotifier {
   static const _donorsKey = 'donara_donors_v1';
   static const _donationsKey = 'donara_donations_v1';
   static const _requestsKey = 'donara_requests_v1';
+  static const _postsKey = 'donara_posts_v1';
   static const _settingsKey = 'donara_settings_v1';
   static const _receiptSeqKey = 'donara_receipt_seq_v1';
   static const _seenWelcomeKey = 'donara_seen_welcome_v1';
@@ -39,6 +41,7 @@ class DonaraStore extends ChangeNotifier {
   List<Donor> _donors = [];
   List<Donation> _donations = [];
   List<DonationRequest> _requests = [];
+  List<DonationPost> _posts = [];
   AppSettings _settings = const AppSettings();
   int _receiptSequence = 1012;
 
@@ -53,6 +56,12 @@ class DonaraStore extends ChangeNotifier {
 
   List<DonationRequest> get requests {
     final sorted = [..._requests]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List.unmodifiable(sorted);
+  }
+
+  List<DonationPost> get donationPosts {
+    final sorted = [..._posts]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return List.unmodifiable(sorted);
   }
@@ -85,6 +94,12 @@ class DonaraStore extends ChangeNotifier {
               DonationRequest.fromJson,
             )
           : SeedData.requests();
+      _posts = _prefs!.containsKey(_postsKey)
+          ? _decodeList(
+              _prefs!.getString(_postsKey),
+              DonationPost.fromJson,
+            )
+          : SeedData.posts();
       final settingsRaw = _prefs!.getString(_settingsKey);
       if (settingsRaw != null) {
         _settings = AppSettings.fromJson(
@@ -97,6 +112,7 @@ class DonaraStore extends ChangeNotifier {
       _donors = SeedData.donors();
       _donations = SeedData.donations();
       _requests = SeedData.requests();
+      _posts = SeedData.posts();
       _settings = const AppSettings();
       _receiptSequence = 1012;
       await _persistAll();
@@ -142,6 +158,10 @@ class DonaraStore extends ChangeNotifier {
     await prefs.setString(
       _requestsKey,
       jsonEncode(_requests.map((e) => e.toJson()).toList()),
+    );
+    await prefs.setString(
+      _postsKey,
+      jsonEncode(_posts.map((e) => e.toJson()).toList()),
     );
     await prefs.setString(_settingsKey, jsonEncode(_settings.toJson()));
     await prefs.setInt(_receiptSeqKey, _receiptSequence);
@@ -360,6 +380,27 @@ class DonaraStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- Donation Item Post CRUD ----------
+  Future<void> addDonationPost(DonationPost post) async {
+    _posts.insert(0, post);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> updateDonationPostStatus(String id, PostStatus status) async {
+    final idx = _posts.indexWhere((p) => p.id == id);
+    if (idx == -1) return;
+    _posts[idx] = _posts[idx].copyWith(status: status);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> deleteDonationPost(String id) async {
+    _posts.removeWhere((p) => p.id == id);
+    await _persistAll();
+    notifyListeners();
+  }
+
   // ---------- Settings ----------
   Future<void> updateSettings(AppSettings settings) async {
     _settings = settings;
@@ -372,6 +413,7 @@ class DonaraStore extends ChangeNotifier {
     _donors = SeedData.donors();
     _donations = SeedData.donations();
     _requests = SeedData.requests();
+    _posts = SeedData.posts();
     _receiptSequence = 1012;
     await _persistAll();
     notifyListeners();
@@ -382,6 +424,7 @@ class DonaraStore extends ChangeNotifier {
     _donors = [];
     _donations = [];
     _requests = [];
+    _posts = [];
     await _persistAll();
     notifyListeners();
   }

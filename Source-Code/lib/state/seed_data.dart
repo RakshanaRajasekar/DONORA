@@ -1,5 +1,6 @@
 import '../models/campaign.dart';
 import '../models/donation.dart';
+import '../models/donation_post.dart';
 import '../models/donation_request.dart';
 import '../models/donor.dart';
 
@@ -308,6 +309,40 @@ class SeedData {
         urgency: RequestUrgency.low,
         status: RequestStatus.open,
         createdAt: now.subtract(const Duration(days: 4)),
+      ),
+    ];
+  }
+
+  static List<DonationPost> posts() {
+    final now = DateTime.now();
+    return [
+      DonationPost(
+        id: 'pst_1',
+        title: '20 Gently Used Storybooks & Novels',
+        donorName: 'Priya Nair',
+        category: CampaignCategory.books,
+        condition: ItemCondition.gentlyUsed,
+        description:
+            'English and Tamil storybooks suitable for ages 8–14. Clean pages, packed in one sturdy box.',
+        quantity: '20 books',
+        location: 'Adyar, Chennai',
+        pickupAvailable: true,
+        status: PostStatus.available,
+        createdAt: now.subtract(const Duration(hours: 5)),
+      ),
+      DonationPost(
+        id: 'pst_2',
+        title: 'Unopened Rice & Lentil Packs',
+        donorName: 'Aarav Mehta',
+        category: CampaignCategory.food,
+        condition: ItemCondition.newItem,
+        description:
+            'Sealed 1 kg packs of rice, toor dal, and wheat flour with 8+ months shelf life remaining.',
+        quantity: '15 packs (15 kg)',
+        location: 'Indiranagar, Bengaluru',
+        pickupAvailable: true,
+        status: PostStatus.available,
+        createdAt: now.subtract(const Duration(days: 1)),
       ),
     ];
   }

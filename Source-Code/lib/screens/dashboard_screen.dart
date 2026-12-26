@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/campaign.dart';
+import '../models/donation_post.dart';
 import '../models/donation_request.dart';
 import '../state/auth_store.dart';
 import '../state/donara_store.dart';
@@ -14,6 +17,7 @@ import '../widgets/stat_card.dart';
 import 'add_donation_sheet.dart';
 import 'campaign_detail_screen.dart';
 import 'campaigns_screen.dart';
+import 'post_donation_screen.dart';
 import 'project_details_screen.dart';
 import 'settings_screen.dart';
 
@@ -49,6 +53,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return text.toLowerCase().contains(_query);
   }
 
+  void _openPostDonationScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => PostDonationScreen(
+          store: widget.store,
+          defaultDonorName: widget.authStore?.currentUser?.fullName ?? '',
+        ),
+      ),
+    );
+  }
+
   void _openAddRequestSheet() {
     showModalBottomSheet<void>(
       context: context,
@@ -69,6 +85,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final cs = Theme.of(context).colorScheme;
     final store = widget.store;
     final userName = widget.authStore?.currentUser?.fullName.split(' ').first;
+
+    // Filtered item donation posts
+    final filteredPosts = store.donationPosts.where((p) {
+      if (_selectedCategory != null && p.category != _selectedCategory) {
+        return false;
+      }
+      return _matchesQuery(
+        '${p.title} ${p.donorName} ${p.category.label} ${p.location} ${p.description} ${p.quantity}',
+      );
+    }).take(4).toList();
 
     // Filtered donation requests
     final filteredRequests = store.requests.where((r) {
@@ -122,6 +148,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
             },
             icon: const Icon(Icons.info_outline_rounded),
+          ),
+          IconButton(
+            tooltip: 'Post Donation Item',
+            onPressed: _openPostDonationScreen,
+            icon: const Icon(Icons.add_a_photo_outlined),
           ),
           IconButton(
             tooltip: 'Request Donation',
@@ -366,6 +397,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 20),
 
+          // Community Item Donation Posts Section
+          Row(
+            children: [
+              Text(
+                'Posted Donations',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _openPostDonationScreen,
+                icon: const Icon(Icons.add_a_photo_outlined, size: 17),
+                label: const Text('Post Item'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (filteredPosts.isEmpty)
+            EmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: 'No item posts yet',
+              subtitle: 'Share photos, quantities, and pickup location.',
+              actionLabel: 'Post Donation',
+              onAction: _openPostDonationScreen,
+            )
+          else
+            ...filteredPosts.map(
+              (post) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _DonationPostCard(
+                  post: post,
+                  onToggleStatus: () {
+                    final next = post.status == PostStatus.available
+                        ? PostStatus.claimed
+                        : PostStatus.available;
+                    store.updateDonationPostStatus(post.id, next);
+                  },
+                ),
+              ),
+            ),
+          const SizedBox(height: 14),
+
           // Donation Requests Section
           Row(
             children: [
@@ -577,6 +651,158 @@ class _CategoryTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DonationPostCard extends StatelessWidget {
+  final DonationPost post;
+  final VoidCallback onToggleStatus;
+
+  const _DonationPostCard({
+    required this.post,
+    required this.onToggleStatus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final hasPhoto = post.photoPaths.isNotEmpty;
+    final claimed = post.status == PostStatus.claimed;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: hasPhoto
+                  ? Image.file(
+                      File(post.photoPaths.first),
+                      width: 78,
+                      height: 78,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _PostIconPlaceholder(post),
+                    )
+                  : _PostIconPlaceholder(post),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          post.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: post.status.color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          post.status.label,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: post.status.color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${post.category.label} • ${post.condition.label} • ${post.quantity}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: post.category.color,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  if (post.description.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      post.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: Text(
+                          post.location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: onToggleStatus,
+                        child: Text(claimed ? 'Make Available' : 'Claim'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PostIconPlaceholder extends StatelessWidget {
+  final DonationPost post;
+  const _PostIconPlaceholder(this.post);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 78,
+      height: 78,
+      color: post.category.color.withValues(alpha: 0.14),
+      child: Icon(
+        post.category.icon,
+        size: 32,
+        color: post.category.color,
       ),
     );
   }
