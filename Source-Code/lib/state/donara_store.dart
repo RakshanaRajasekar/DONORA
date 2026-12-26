@@ -66,8 +66,11 @@ class DonaraStore extends ChangeNotifier {
     return List.unmodifiable(sorted);
   }
 
-  int get openRequestCount =>
-      _requests.where((r) => r.status != RequestStatus.fulfilled).length;
+  int get openRequestCount => _requests
+      .where((r) =>
+          r.status != RequestStatus.fulfilled &&
+          r.status != RequestStatus.rejected)
+      .length;
 
   AppSettings get settings => _settings;
 
@@ -369,9 +372,107 @@ class DonaraStore extends ChangeNotifier {
   Future<void> updateRequestStatus(String id, RequestStatus status) async {
     final idx = _requests.indexWhere((r) => r.id == id);
     if (idx == -1) return;
-    _requests[idx] = _requests[idx].copyWith(status: status);
+    _requests[idx] = _requests[idx].copyWith(
+      status: status,
+      clearConnection: status == RequestStatus.open,
+    );
     await _persistAll();
     notifyListeners();
+  }
+
+  Future<void> acceptRequest(
+    String id, {
+    required String donorName,
+    String contact = '',
+    String note = '',
+  }) async {
+    final idx = _requests.indexWhere((r) => r.id == id);
+    if (idx == -1) return;
+    final req = _requests[idx];
+    final updatedMessages = [...req.messages];
+    final text = note.trim().isNotEmpty
+        ? note.trim()
+        : 'Accepted this donation request and ready to coordinate.';
+    updatedMessages.add(
+      RequestMessage(
+        id: Formatters.generateId('msg'),
+        senderName: donorName.trim().isEmpty ? 'Donor' : donorName.trim(),
+        senderRole: 'Donor',
+        message: text,
+        sentAt: DateTime.now(),
+      ),
+    );
+    _requests[idx] = req.copyWith(
+      status: RequestStatus.accepted,
+      acceptedByDonor: donorName.trim().isEmpty ? 'Donor' : donorName.trim(),
+      donorContact: contact.trim().isEmpty ? null : contact.trim(),
+      messages: updatedMessages,
+    );
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> rejectRequest(
+    String id, {
+    required String byName,
+    String reason = '',
+  }) async {
+    final idx = _requests.indexWhere((r) => r.id == id);
+    if (idx == -1) return;
+    final req = _requests[idx];
+    final updatedMessages = [...req.messages];
+    final cleanReason = reason.trim();
+    updatedMessages.add(
+      RequestMessage(
+        id: Formatters.generateId('msg'),
+        senderName: byName.trim().isEmpty ? 'Coordinator' : byName.trim(),
+        senderRole: 'Donor',
+        message: cleanReason.isNotEmpty
+            ? 'Request declined: $cleanReason'
+            : 'Request declined.',
+        sentAt: DateTime.now(),
+      ),
+    );
+    _requests[idx] = req.copyWith(
+      status: RequestStatus.rejected,
+      rejectionReason: cleanReason.isEmpty ? null : cleanReason,
+      messages: updatedMessages,
+    );
+    await _persistAll();
+    notifyListeners();
+  }
+
+  Future<void> addRequestMessage(
+    String requestId, {
+    required String senderName,
+    required String senderRole,
+    required String message,
+  }) async {
+    final idx = _requests.indexWhere((r) => r.id == requestId);
+    if (idx == -1) return;
+    final clean = message.trim();
+    if (clean.isEmpty) return;
+    final req = _requests[idx];
+    final updatedMessages = [
+      ...req.messages,
+      RequestMessage(
+        id: Formatters.generateId('msg'),
+        senderName: senderName.trim().isEmpty ? senderRole : senderName.trim(),
+        senderRole: senderRole,
+        message: clean,
+        sentAt: DateTime.now(),
+      ),
+    ];
+    _requests[idx] = req.copyWith(messages: updatedMessages);
+    await _persistAll();
+    notifyListeners();
+  }
+
+  DonationRequest? requestById(String id) {
+    for (final r in _requests) {
+      if (r.id == id) return r;
+    }
+    return null;
   }
 
   Future<void> deleteRequest(String id) async {

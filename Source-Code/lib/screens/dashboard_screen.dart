@@ -12,6 +12,7 @@ import '../widgets/donara_logo.dart';
 import '../widgets/donation_tile.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/receipt_sheet.dart';
+import '../widgets/request_connect_sheet.dart';
 import '../widgets/stat_card.dart';
 import 'add_donation_sheet.dart';
 import 'campaign_detail_screen.dart';
@@ -522,6 +523,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _DonationRequestCard(
                   request: req,
+                  onConnect: () => showRequestConnectSheet(
+                    context,
+                    requestId: req.id,
+                    store: store,
+                    authStore: widget.authStore,
+                  ),
+                  onAccept: () => showAcceptRequestDialog(
+                    context,
+                    request: req,
+                    store: store,
+                    authStore: widget.authStore,
+                  ),
+                  onReject: () => showRejectRequestDialog(
+                    context,
+                    request: req,
+                    store: store,
+                    authStore: widget.authStore,
+                  ),
                   onToggleFulfilled: () {
                     final next = req.status == RequestStatus.fulfilled
                         ? RequestStatus.open
@@ -858,10 +877,16 @@ class _PostIconPlaceholder extends StatelessWidget {
 
 class _DonationRequestCard extends StatelessWidget {
   final DonationRequest request;
+  final VoidCallback onConnect;
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
   final VoidCallback onToggleFulfilled;
 
   const _DonationRequestCard({
     required this.request,
+    required this.onConnect,
+    required this.onAccept,
+    required this.onReject,
     required this.onToggleFulfilled,
   });
 
@@ -871,10 +896,13 @@ class _DonationRequestCard extends StatelessWidget {
     final fulfilled = request.status == RequestStatus.fulfilled;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onConnect,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
@@ -989,25 +1017,64 @@ class _DonationRequestCard extends StatelessWidget {
                   ),
                 ] else
                   const Spacer(),
+              ],
+            ),
+            const Divider(height: 16),
+            Row(
+              children: [
                 TextButton.icon(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    foregroundColor:
-                        fulfilled ? cs.onSurfaceVariant : const Color(0xFF15803D),
                   ),
-                  onPressed: onToggleFulfilled,
-                  icon: Icon(
-                    fulfilled
-                        ? Icons.replay_rounded
-                        : Icons.check_circle_outline_rounded,
-                    size: 16,
+                  onPressed: onConnect,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15),
+                  label: Text(
+                    request.messages.isEmpty
+                        ? 'Connect'
+                        : 'Chat (${request.messages.length})',
                   ),
-                  label: Text(fulfilled ? 'Reopen' : 'Fulfill'),
                 ),
+                const Spacer(),
+                if (request.status == RequestStatus.open ||
+                    request.status == RequestStatus.inReview) ...[
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: cs.error,
+                    ),
+                    onPressed: onReject,
+                    child: const Text('Reject'),
+                  ),
+                  const SizedBox(width: 4),
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: onAccept,
+                    icon: const Icon(Icons.check_rounded, size: 16),
+                    label: const Text('Accept'),
+                  ),
+                ] else
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor:
+                          fulfilled ? cs.onSurfaceVariant : const Color(0xFF15803D),
+                    ),
+                    onPressed: onToggleFulfilled,
+                    icon: Icon(
+                      fulfilled
+                          ? Icons.replay_rounded
+                          : Icons.check_circle_outline_rounded,
+                      size: 16,
+                    ),
+                    label: Text(fulfilled ? 'Reopen' : 'Fulfill'),
+                  ),
               ],
             ),
           ],
         ),
+      ),
       ),
     );
   }

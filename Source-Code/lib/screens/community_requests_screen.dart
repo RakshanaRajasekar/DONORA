@@ -5,6 +5,7 @@ import '../state/auth_store.dart';
 import '../state/donara_store.dart';
 import '../utils/formatters.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/request_connect_sheet.dart';
 import 'request_donation_screen.dart';
 
 class CommunityRequestsScreen extends StatefulWidget {
@@ -47,17 +48,11 @@ class _CommunityRequestsScreenState extends State<CommunityRequestsScreen> {
   }
 
   void _openDetailSheet(DonationRequest request) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => _RequestDetailSheet(
-        request: request,
-        store: widget.store,
-      ),
+    showRequestConnectSheet(
+      context,
+      requestId: request.id,
+      store: widget.store,
+      authStore: widget.authStore,
     );
   }
 
@@ -198,6 +193,18 @@ class _CommunityRequestsScreenState extends State<CommunityRequestsScreen> {
                           return _CommunityRequestCard(
                             request: req,
                             onTap: () => _openDetailSheet(req),
+                            onAccept: () => showAcceptRequestDialog(
+                              ctx,
+                              request: req,
+                              store: widget.store,
+                              authStore: widget.authStore,
+                            ),
+                            onReject: () => showRejectRequestDialog(
+                              ctx,
+                              request: req,
+                              store: widget.store,
+                              authStore: widget.authStore,
+                            ),
                             onToggleFulfilled: () {
                               final next = req.status == RequestStatus.fulfilled
                                   ? RequestStatus.open
@@ -224,11 +231,15 @@ class _CommunityRequestsScreenState extends State<CommunityRequestsScreen> {
 class _CommunityRequestCard extends StatelessWidget {
   final DonationRequest request;
   final VoidCallback onTap;
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
   final VoidCallback onToggleFulfilled;
 
   const _CommunityRequestCard({
     required this.request,
     required this.onTap,
+    required this.onAccept,
+    required this.onReject,
     required this.onToggleFulfilled,
   });
 
@@ -380,26 +391,53 @@ class _CommunityRequestCard extends StatelessWidget {
               ),
               const Divider(height: 18),
               Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(
-                    onPressed: onTap,
-                    child: const Text('View Details'),
-                  ),
-                  const SizedBox(width: 6),
-                  FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                     ),
-                    onPressed: onToggleFulfilled,
-                    icon: Icon(
-                      fulfilled
-                          ? Icons.replay_rounded
-                          : Icons.check_circle_outline_rounded,
-                      size: 16,
+                    onPressed: onTap,
+                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15),
+                    label: Text(
+                      request.messages.isEmpty
+                          ? 'Connect'
+                          : 'Chat (${request.messages.length})',
                     ),
-                    label: Text(fulfilled ? 'Reopen' : 'Fulfill'),
                   ),
+                  const Spacer(),
+                  if (request.status == RequestStatus.open ||
+                      request.status == RequestStatus.inReview) ...[
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: cs.error,
+                      ),
+                      onPressed: onReject,
+                      child: const Text('Reject'),
+                    ),
+                    const SizedBox(width: 4),
+                    FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: onAccept,
+                      icon: const Icon(Icons.check_rounded, size: 16),
+                      label: const Text('Accept'),
+                    ),
+                  ] else
+                    FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: onToggleFulfilled,
+                      icon: Icon(
+                        fulfilled
+                            ? Icons.replay_rounded
+                            : Icons.check_circle_outline_rounded,
+                        size: 16,
+                      ),
+                      label: Text(fulfilled ? 'Reopen' : 'Fulfill'),
+                    ),
                 ],
               ),
             ],
@@ -431,227 +469,6 @@ class _Pill extends StatelessWidget {
           color: color,
         ),
       ),
-    );
-  }
-}
-
-class _RequestDetailSheet extends StatelessWidget {
-  final DonationRequest request;
-  final DonaraStore store;
-
-  const _RequestDetailSheet({
-    required this.request,
-    required this.store,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final fulfilled = request.status == RequestStatus.fulfilled;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-                      color: request.category.color.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      request.category.icon,
-                      color: request.category.color,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          request.title,
-                          style:
-                              Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                        ),
-                        Text(
-                          request.requesterName,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: cs.onSurfaceVariant,
-                                  ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  _Pill(
-                    label: request.category.label,
-                    color: request.category.color,
-                  ),
-                  _Pill(
-                    label: request.urgency.label,
-                    color: request.urgency.color,
-                  ),
-                  _Pill(
-                    label: request.status.label,
-                    color: request.status.color,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Description',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                request.description.isNotEmpty
-                    ? request.description
-                    : 'No additional details provided.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      height: 1.4,
-                    ),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    _DetailRow(
-                      icon: Icons.inventory_2_outlined,
-                      label: 'Quantity Needed',
-                      value: request.quantityNeeded.isNotEmpty
-                          ? request.quantityNeeded
-                          : 'Not specified',
-                    ),
-                    const SizedBox(height: 8),
-                    _DetailRow(
-                      icon: Icons.location_on_outlined,
-                      label: 'Location',
-                      value: request.location.isNotEmpty
-                          ? request.location
-                          : 'Not specified',
-                    ),
-                    const SizedBox(height: 8),
-                    _DetailRow(
-                      icon: Icons.calendar_today_outlined,
-                      label: 'Posted On',
-                      value: Formatters.date(request.createdAt),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () async {
-                  final next = fulfilled
-                      ? RequestStatus.open
-                      : RequestStatus.fulfilled;
-                  await store.updateRequestStatus(request.id, next);
-                  if (context.mounted) Navigator.pop(context);
-                },
-                icon: Icon(
-                  fulfilled
-                      ? Icons.replay_rounded
-                      : Icons.check_circle_outline_rounded,
-                ),
-                label: Text(
-                  fulfilled ? 'Reopen Request' : 'Mark as Fulfilled',
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        await store.updateRequestStatus(
-                          request.id,
-                          RequestStatus.inReview,
-                        );
-                        if (context.mounted) Navigator.pop(context);
-                      },
-                      child: const Text('Mark In Review'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(foregroundColor: cs.error),
-                      onPressed: () async {
-                        await store.deleteRequest(request.id);
-                        if (context.mounted) Navigator.pop(context);
-                      },
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      label: const Text('Delete'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _DetailRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Icon(icon, size: 17, color: cs.primary),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: cs.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-        ),
-        const Spacer(),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          ),
-        ),
-      ],
     );
   }
 }

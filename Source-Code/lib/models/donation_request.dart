@@ -21,6 +21,8 @@ enum RequestUrgency {
 
 enum RequestStatus {
   open('Open', Color(0xFF0F766E)),
+  accepted('Accepted', Color(0xFF2563EB)),
+  rejected('Rejected', Color(0xFFDC2626)),
   inReview('In Review', Color(0xFFD97706)),
   fulfilled('Fulfilled', Color(0xFF15803D));
 
@@ -36,6 +38,38 @@ enum RequestStatus {
   }
 }
 
+class RequestMessage {
+  final String id;
+  final String senderName;
+  final String senderRole; // 'Donor' or 'Receiver'
+  final String message;
+  final DateTime sentAt;
+
+  const RequestMessage({
+    required this.id,
+    required this.senderName,
+    required this.senderRole,
+    required this.message,
+    required this.sentAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'senderName': senderName,
+        'senderRole': senderRole,
+        'message': message,
+        'sentAt': sentAt.toIso8601String(),
+      };
+
+  factory RequestMessage.fromJson(Map<String, dynamic> json) => RequestMessage(
+        id: json['id'] as String,
+        senderName: (json['senderName'] as String?) ?? 'Member',
+        senderRole: (json['senderRole'] as String?) ?? 'Donor',
+        message: (json['message'] as String?) ?? '',
+        sentAt: DateTime.parse(json['sentAt'] as String),
+      );
+}
+
 class DonationRequest {
   final String id;
   final String title;
@@ -47,6 +81,10 @@ class DonationRequest {
   final RequestUrgency urgency;
   final RequestStatus status;
   final DateTime createdAt;
+  final String? acceptedByDonor;
+  final String? donorContact;
+  final String? rejectionReason;
+  final List<RequestMessage> messages;
 
   const DonationRequest({
     required this.id,
@@ -59,6 +97,10 @@ class DonationRequest {
     this.urgency = RequestUrgency.medium,
     this.status = RequestStatus.open,
     required this.createdAt,
+    this.acceptedByDonor,
+    this.donorContact,
+    this.rejectionReason,
+    this.messages = const [],
   });
 
   DonationRequest copyWith({
@@ -72,6 +114,11 @@ class DonationRequest {
     RequestUrgency? urgency,
     RequestStatus? status,
     DateTime? createdAt,
+    String? acceptedByDonor,
+    String? donorContact,
+    String? rejectionReason,
+    List<RequestMessage>? messages,
+    bool clearConnection = false,
   }) {
     return DonationRequest(
       id: id ?? this.id,
@@ -84,6 +131,13 @@ class DonationRequest {
       urgency: urgency ?? this.urgency,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      acceptedByDonor:
+          clearConnection ? null : (acceptedByDonor ?? this.acceptedByDonor),
+      donorContact:
+          clearConnection ? null : (donorContact ?? this.donorContact),
+      rejectionReason:
+          clearConnection ? null : (rejectionReason ?? this.rejectionReason),
+      messages: messages ?? this.messages,
     );
   }
 
@@ -98,6 +152,10 @@ class DonationRequest {
         'urgency': urgency.name,
         'status': status.name,
         'createdAt': createdAt.toIso8601String(),
+        if (acceptedByDonor != null) 'acceptedByDonor': acceptedByDonor,
+        if (donorContact != null) 'donorContact': donorContact,
+        if (rejectionReason != null) 'rejectionReason': rejectionReason,
+        'messages': messages.map((m) => m.toJson()).toList(),
       };
 
   factory DonationRequest.fromJson(Map<String, dynamic> json) =>
@@ -112,5 +170,14 @@ class DonationRequest {
         urgency: RequestUrgency.fromName(json['urgency'] as String?),
         status: RequestStatus.fromName(json['status'] as String?),
         createdAt: DateTime.parse(json['createdAt'] as String),
+        acceptedByDonor: json['acceptedByDonor'] as String?,
+        donorContact: json['donorContact'] as String?,
+        rejectionReason: json['rejectionReason'] as String?,
+        messages: (json['messages'] as List<dynamic>?)
+                ?.map(
+                  (e) => RequestMessage.fromJson(e as Map<String, dynamic>),
+                )
+                .toList() ??
+            const [],
       );
 }

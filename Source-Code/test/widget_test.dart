@@ -1,6 +1,7 @@
 import 'package:donara/main.dart';
 import 'package:donara/models/campaign.dart';
 import 'package:donara/models/donation.dart';
+import 'package:donara/models/donation_request.dart';
 import 'package:donara/models/donor.dart';
 import 'package:donara/state/auth_store.dart';
 import 'package:donara/state/donara_store.dart';
@@ -62,6 +63,50 @@ void main() {
     final csv = store.exportDonationsCsv();
     expect(csv, contains('Kavya Sharma'));
     expect(csv, contains('Test Relief Fund'));
+  });
+
+  test('DonaraStore supports accepting, rejecting, and messaging on requests',
+      () async {
+    final store = DonaraStore();
+    await store.init();
+
+    expect(store.requests, isNotEmpty);
+    final first = store.requests.first;
+
+    // Accept & connect
+    await store.acceptRequest(
+      first.id,
+      donorName: 'Aarav Mehta',
+      contact: '+91 98201 44120',
+      note: 'Dropping off kits at 5 PM',
+    );
+    var updated = store.requestById(first.id)!;
+    expect(updated.status, RequestStatus.accepted);
+    expect(updated.acceptedByDonor, 'Aarav Mehta');
+    expect(updated.donorContact, '+91 98201 44120');
+    expect(updated.messages.length, 1);
+
+    // Receiver replies
+    await store.addRequestMessage(
+      first.id,
+      senderName: updated.requesterName,
+      senderRole: 'Receiver',
+      message: 'Thank you, see you at the main gate!',
+    );
+    updated = store.requestById(first.id)!;
+    expect(updated.messages.length, 2);
+    expect(updated.messages.last.senderRole, 'Receiver');
+
+    // Reject another request
+    final second = store.requests[1];
+    await store.rejectRequest(
+      second.id,
+      byName: 'Coordinator',
+      reason: 'Out of service area',
+    );
+    final rejected = store.requestById(second.id)!;
+    expect(rejected.status, RequestStatus.rejected);
+    expect(rejected.rejectionReason, 'Out of service area');
   });
 
   test('AuthStore handles secure registration, hashing, OTP, and lockout',

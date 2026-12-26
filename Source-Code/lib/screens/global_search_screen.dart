@@ -5,6 +5,7 @@ import '../models/donation_post.dart';
 import '../models/donation_request.dart';
 import '../state/donara_store.dart';
 import '../utils/formatters.dart';
+import '../widgets/request_connect_sheet.dart';
 import 'donor_detail_screen.dart';
 import 'welcome_screen.dart';
 
@@ -195,7 +196,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case _AvailabilityFilter.availableOnly:
         return status == RequestStatus.open;
       case _AvailabilityFilter.claimed:
-        return status == RequestStatus.inReview;
+        return status == RequestStatus.inReview ||
+            status == RequestStatus.accepted;
       case _AvailabilityFilter.completed:
         return status == RequestStatus.fulfilled;
     }
@@ -822,6 +824,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                 ),
                                 subtitle: Text(
                                   '${r.quantityNeeded} • ${r.location} • ${Formatters.shortDate(r.createdAt)}',
+                                ),
+                                onTap: () => showRequestConnectSheet(
+                                  context,
+                                  requestId: r.id,
+                                  store: store,
                                 ),
                                 trailing: Container(
                                   padding: const EdgeInsets.symmetric(
