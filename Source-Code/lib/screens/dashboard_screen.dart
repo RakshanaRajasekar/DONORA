@@ -759,7 +759,7 @@ class _AddRequestSheetState extends State<_AddRequestSheet> {
   final _qtyCtrl = TextEditingController();
   final _locationCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
-  CampaignCategory _category = CampaignCategory.foodRelief;
+  CampaignCategory _category = CampaignCategory.food;
   RequestUrgency _urgency = RequestUrgency.medium;
 
   @override

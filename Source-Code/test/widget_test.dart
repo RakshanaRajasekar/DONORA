@@ -27,7 +27,7 @@ void main() {
       id: 'cmp_test',
       title: 'Test Relief Fund',
       description: 'Testing campaign creation',
-      category: CampaignCategory.disaster,
+      category: CampaignCategory.medicalSupplies,
       goalAmount: 50000,
       startDate: DateTime.now(),
       endDate: DateTime.now().add(const Duration(days: 30)),

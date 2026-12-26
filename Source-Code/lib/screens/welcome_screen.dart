@@ -209,12 +209,13 @@ class _DonateItemsSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final items = const [
-      (Icons.restaurant_rounded, 'Food & Grains', 'Sealed, non-perishable', Color(0xFFD97706)),
+      (Icons.restaurant_rounded, 'Food', 'Sealed, non-perishable', Color(0xFFD97706)),
       (Icons.checkroom_rounded, 'Clothes', 'Clean, gently worn', Color(0xFF0F766E)),
-      (Icons.menu_book_rounded, 'Books & Kits', 'Notebooks, school bags', Color(0xFF2563EB)),
-      (Icons.medical_services_rounded, 'Medical Care', 'First-aid & hygiene', Color(0xFFDC2626)),
-      (Icons.toys_rounded, 'Kids & Toys', 'Safe, clean condition', Color(0xFF7C3AED)),
-      (Icons.weekend_rounded, 'Essentials', 'Blankets & cookware', Color(0xFF15803D)),
+      (Icons.menu_book_rounded, 'Books', 'Storybooks & textbooks', Color(0xFF2563EB)),
+      (Icons.school_rounded, 'Educational Materials', 'Notebooks, bags, pens', Color(0xFF4F46E5)),
+      (Icons.weekend_rounded, 'Household Items', 'Blankets & cookware', Color(0xFF15803D)),
+      (Icons.medical_services_rounded, 'Medical Supplies', 'First-aid & hygiene', Color(0xFFDC2626)),
+      (Icons.category_rounded, 'Others', 'Toys & daily essentials', Color(0xFF7C3AED)),
     ];
 
     return SingleChildScrollView(

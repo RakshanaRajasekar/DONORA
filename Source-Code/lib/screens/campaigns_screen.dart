@@ -167,7 +167,7 @@ class _CampaignFormSheetState extends State<_CampaignFormSheet> {
     _goalCtrl = TextEditingController(
       text: e != null ? e.goalAmount.toStringAsFixed(0) : '',
     );
-    _category = e?.category ?? CampaignCategory.community;
+    _category = e?.category ?? CampaignCategory.food;
     _status = e?.status ?? CampaignStatus.active;
     _endDate = e?.endDate ?? DateTime.now().add(const Duration(days: 60));
   }

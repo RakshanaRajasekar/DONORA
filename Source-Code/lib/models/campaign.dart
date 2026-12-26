@@ -1,12 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 enum CampaignCategory {
-  education('Education', Icons.school_rounded, Color(0xFF2563EB)),
-  healthcare('Healthcare', Icons.medical_services_rounded, Color(0xFFDC2626)),
-  foodRelief('Food Relief', Icons.volunteer_activism_rounded, Color(0xFFD97706)),
-  environment('Environment', Icons.eco_rounded, Color(0xFF15803D)),
-  disaster('Disaster Relief', Icons.emergency_rounded, Color(0xFF9333EA)),
-  community('Community', Icons.groups_rounded, Color(0xFF0F766E));
+  food('Food', Icons.restaurant_rounded, Color(0xFFD97706)),
+  clothes('Clothes', Icons.checkroom_rounded, Color(0xFF0F766E)),
+  books('Books', Icons.menu_book_rounded, Color(0xFF2563EB)),
+  educationalMaterials(
+    'Educational Materials',
+    Icons.school_rounded,
+    Color(0xFF4F46E5),
+  ),
+  householdItems('Household Items', Icons.weekend_rounded, Color(0xFF15803D)),
+  medicalSupplies(
+    'Medical Supplies',
+    Icons.medical_services_rounded,
+    Color(0xFFDC2626),
+  ),
+  others('Others', Icons.category_rounded, Color(0xFF7C3AED));
 
   const CampaignCategory(this.label, this.icon, this.color);
   final String label;
@@ -14,10 +23,23 @@ enum CampaignCategory {
   final Color color;
 
   static CampaignCategory fromName(String? value) {
-    return CampaignCategory.values.firstWhere(
-      (c) => c.name == value,
-      orElse: () => CampaignCategory.community,
-    );
+    switch (value) {
+      case 'foodRelief':
+        return CampaignCategory.food;
+      case 'education':
+        return CampaignCategory.educationalMaterials;
+      case 'healthcare':
+        return CampaignCategory.medicalSupplies;
+      case 'environment':
+      case 'disaster':
+      case 'community':
+        return CampaignCategory.others;
+      default:
+        return CampaignCategory.values.firstWhere(
+          (c) => c.name == value,
+          orElse: () => CampaignCategory.others,
+        );
+    }
   }
 }
 

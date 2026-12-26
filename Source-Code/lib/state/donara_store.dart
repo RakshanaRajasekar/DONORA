@@ -250,7 +250,7 @@ class DonaraStore extends ChangeNotifier {
     for (final donation in _donations) {
       if (donation.status != DonationStatus.completed) continue;
       final campaign = campaignById(donation.campaignId);
-      final category = campaign?.category ?? CampaignCategory.community;
+      final category = campaign?.category ?? CampaignCategory.others;
       map[category] = (map[category] ?? 0) + donation.amount;
     }
     return map;

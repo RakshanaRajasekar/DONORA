@@ -12,7 +12,7 @@ class SeedData {
         title: 'Clean Water for Villages',
         description:
             'Installing solar-powered water purification kiosks across 12 rural communities to ensure safe drinking water year-round.',
-        category: CampaignCategory.community,
+        category: CampaignCategory.householdItems,
         goalAmount: 250000,
         startDate: now.subtract(const Duration(days: 45)),
         endDate: now.add(const Duration(days: 38)),
@@ -23,7 +23,7 @@ class SeedData {
         title: 'School Kits & Scholarships',
         description:
             'Providing backpacks, textbooks, uniforms, and annual tuition support for 300 first-generation learners.',
-        category: CampaignCategory.education,
+        category: CampaignCategory.educationalMaterials,
         goalAmount: 180000,
         startDate: now.subtract(const Duration(days: 60)),
         endDate: now.add(const Duration(days: 22)),
@@ -34,7 +34,7 @@ class SeedData {
         title: 'Mobile Health Clinics',
         description:
             'Deploying weekend diagnostic vans with essential medicines, eye checkups, and maternal care outreach.',
-        category: CampaignCategory.healthcare,
+        category: CampaignCategory.medicalSupplies,
         goalAmount: 320000,
         startDate: now.subtract(const Duration(days: 30)),
         endDate: now.add(const Duration(days: 65)),
@@ -45,7 +45,7 @@ class SeedData {
         title: 'Community Kitchen Meals',
         description:
             'Serving fresh, nutritious daily meals to seniors, daily-wage workers, and shelter residents.',
-        category: CampaignCategory.foodRelief,
+        category: CampaignCategory.food,
         goalAmount: 120000,
         startDate: now.subtract(const Duration(days: 90)),
         endDate: now.subtract(const Duration(days: 5)),
@@ -56,7 +56,7 @@ class SeedData {
         title: 'Urban Tree Plantation Drive',
         description:
             'Planting 5,000 native saplings along city lakes and school campuses with 2-year maintenance care.',
-        category: CampaignCategory.environment,
+        category: CampaignCategory.others,
         goalAmount: 95000,
         startDate: now.subtract(const Duration(days: 14)),
         endDate: now.add(const Duration(days: 49)),
@@ -261,7 +261,7 @@ class SeedData {
         id: 'req_1',
         title: 'Dry Ration & Grocery Kits',
         requesterName: 'Sunrise Relief Shelter',
-        category: CampaignCategory.foodRelief,
+        category: CampaignCategory.food,
         description:
             'Seeking rice, lentils, cooking oil, and sealed essentials for 40 displaced families.',
         quantityNeeded: '40 family kits',
@@ -274,7 +274,7 @@ class SeedData {
         id: 'req_2',
         title: 'School Backpacks & Notebooks',
         requesterName: 'Govt Primary School Unit 4',
-        category: CampaignCategory.education,
+        category: CampaignCategory.educationalMaterials,
         description:
             'Clean backpacks, ruled notebooks, geometry boxes, and pens for Grade 3–5 students.',
         quantityNeeded: '60 school kits',
@@ -287,7 +287,7 @@ class SeedData {
         id: 'req_3',
         title: 'First-Aid & Hygiene Supplies',
         requesterName: 'Community Health Van #2',
-        category: CampaignCategory.healthcare,
+        category: CampaignCategory.medicalSupplies,
         description:
             'Bandages, antiseptics, thermometers, ORS packets, and basic hygiene kits.',
         quantityNeeded: '25 medical packs',
@@ -300,7 +300,7 @@ class SeedData {
         id: 'req_4',
         title: 'Winter Blankets & Warm Clothes',
         requesterName: 'Hope Night Shelter',
-        category: CampaignCategory.community,
+        category: CampaignCategory.householdItems,
         description:
             'Gently used clean blankets, sweaters, and shawls for elderly shelter residents.',
         quantityNeeded: '50 blankets',
