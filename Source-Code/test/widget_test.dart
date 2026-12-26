@@ -2,6 +2,7 @@ import 'package:donara/main.dart';
 import 'package:donara/models/campaign.dart';
 import 'package:donara/models/donation.dart';
 import 'package:donara/models/donor.dart';
+import 'package:donara/state/auth_store.dart';
 import 'package:donara/state/donara_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,11 +64,86 @@ void main() {
     expect(csv, contains('Test Relief Fund'));
   });
 
-  testWidgets('DonaraApp renders splash screen branding', (tester) async {
-    final store = DonaraStore();
-    await store.init();
+  test('AuthStore handles secure registration, hashing, OTP, and lockout',
+      () async {
+    final auth = AuthStore();
+    await auth.init();
 
-    await tester.pumpWidget(DonaraApp(store: store));
+    // Weak password rejected
+    final weak = await auth.register(
+      fullName: 'Rakshana Devi',
+      email: 'rakshana@example.com',
+      phone: '+91 98400 12345',
+      password: 'simplepassword',
+      confirmPassword: 'simplepassword',
+    );
+    expect(weak.success, isFalse);
+
+    // Valid registration
+    final reg = await auth.register(
+      fullName: 'Rakshana Devi',
+      email: 'rakshana@example.com',
+      phone: '+91 98400 12345',
+      password: 'Strong@Password1',
+      confirmPassword: 'Strong@Password1',
+    );
+    expect(reg.success, isTrue);
+    expect(auth.isAuthenticated, isTrue);
+    expect(auth.currentUser!.passwordHash, isNot('Strong@Password1'));
+    expect(auth.currentUser!.passwordSalt, isNotEmpty);
+
+    // Duplicate email rejected
+    final dup = await auth.register(
+      fullName: 'Duplicate User',
+      email: 'RAKSHANA@example.com',
+      phone: '+91 99999 88888',
+      password: 'Strong@Password1',
+      confirmPassword: 'Strong@Password1',
+    );
+    expect(dup.success, isFalse);
+
+    // Sign out & login with email + password
+    await auth.signOut();
+    expect(auth.isAuthenticated, isFalse);
+
+    final loginOk = await auth.loginWithPassword(
+      identifier: 'rakshana@example.com',
+      password: 'Strong@Password1',
+    );
+    expect(loginOk.success, isTrue);
+
+    // OTP login flow
+    await auth.signOut();
+    final otpReq = await auth.requestOtp('+91 98400 12345');
+    expect(otpReq.success, isTrue);
+    expect(otpReq.debugOtp?.length, 6);
+
+    final otpLogin = await auth.verifyOtpAndLogin(
+      phone: '+91 98400 12345',
+      otp: otpReq.debugOtp!,
+    );
+    expect(otpLogin.success, isTrue);
+
+    // Lockout after 5 failed password attempts
+    await auth.signOut();
+    for (int i = 0; i < 5; i++) {
+      final fail = await auth.loginWithPassword(
+        identifier: 'rakshana@example.com',
+        password: 'Wrong@Password1',
+      );
+      expect(fail.success, isFalse);
+    }
+    expect(auth.isLockedOut, isTrue);
+  });
+
+  testWidgets('DonaraApp shows splash screen then auth screen when signed out',
+      (tester) async {
+    final store = DonaraStore();
+    final auth = AuthStore();
+    await store.init();
+    await auth.init();
+
+    await tester.pumpWidget(DonaraApp(store: store, authStore: auth));
     await tester.pump(const Duration(milliseconds: 900));
 
     expect(find.text('Donara'), findsOneWidget);
@@ -75,15 +151,26 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 2200));
     await tester.pumpAndSettle();
-    expect(find.text('Total Raised'), findsOneWidget);
+    expect(find.text('Email / Password'), findsOneWidget);
+    expect(find.text('Phone + OTP'), findsOneWidget);
   });
 
-  testWidgets('DonaraApp renders dashboard and switches tabs', (tester) async {
+  testWidgets('DonaraApp renders dashboard and switches tabs when signed in',
+      (tester) async {
     final store = DonaraStore();
+    final auth = AuthStore();
     await store.init();
+    await auth.init();
+    await auth.register(
+      fullName: 'Rakshana Devi',
+      email: 'rakshana@example.com',
+      phone: '+91 98400 12345',
+      password: 'Strong@Password1',
+      confirmPassword: 'Strong@Password1',
+    );
 
     await tester.pumpWidget(
-      DonaraApp(store: store, enableSplashDelay: false),
+      DonaraApp(store: store, authStore: auth, enableSplashDelay: false),
     );
     await tester.pumpAndSettle();
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../state/auth_store.dart';
 import '../state/donara_store.dart';
 import 'add_donation_sheet.dart';
 import 'campaigns_screen.dart';
@@ -10,7 +11,13 @@ import 'reports_screen.dart';
 
 class HomeShell extends StatefulWidget {
   final DonaraStore store;
-  const HomeShell({super.key, required this.store});
+  final AuthStore? authStore;
+
+  const HomeShell({
+    super.key,
+    required this.store,
+    this.authStore,
+  });
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -52,7 +59,11 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final screens = [
-      DashboardScreen(store: widget.store, onNavigateTab: _goToTab),
+      DashboardScreen(
+        store: widget.store,
+        authStore: widget.authStore,
+        onNavigateTab: _goToTab,
+      ),
       CampaignsScreen(store: widget.store),
       DonationsScreen(store: widget.store),
       DonorsScreen(store: widget.store),

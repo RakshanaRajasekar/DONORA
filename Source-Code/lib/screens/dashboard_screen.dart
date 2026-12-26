@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/campaign.dart';
+import '../state/auth_store.dart';
 import '../state/donara_store.dart';
 import '../widgets/campaign_progress_card.dart';
 import '../widgets/donara_logo.dart';
@@ -15,12 +16,14 @@ import 'settings_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final DonaraStore store;
+  final AuthStore? authStore;
   final void Function(int tabIndex) onNavigateTab;
 
   const DashboardScreen({
     super.key,
     required this.store,
     required this.onNavigateTab,
+    this.authStore,
   });
 
   @override
@@ -48,7 +51,10 @@ class DashboardScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (_) => SettingsScreen(store: store),
+                  builder: (_) => SettingsScreen(
+                    store: store,
+                    authStore: authStore,
+                  ),
                 ),
               );
             },

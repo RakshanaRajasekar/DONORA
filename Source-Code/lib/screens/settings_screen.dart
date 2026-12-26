@@ -1,11 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/app_settings.dart';
+import '../state/auth_store.dart';
 import '../state/donara_store.dart';
 
 class SettingsScreen extends StatefulWidget {
   final DonaraStore store;
-  const SettingsScreen({super.key, required this.store});
+  final AuthStore? authStore;
+
+  const SettingsScreen({
+    super.key,
+    required this.store,
+    this.authStore,
+  });
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -72,6 +79,73 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (widget.authStore?.currentUser != null) ...[
+            Text(
+              'Account',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: cs.primaryContainer,
+                  child: Text(
+                    widget.authStore!.currentUser!.initials,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: cs.primary,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  widget.authStore!.currentUser!.fullName,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${widget.authStore!.currentUser!.email}\n${widget.authStore!.currentUser!.phone}',
+                ),
+                isThreeLine: true,
+                trailing: IconButton(
+                  tooltip: 'Sign out',
+                  icon: Icon(Icons.logout_rounded, color: cs.error),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Sign out?'),
+                        content: const Text(
+                          'You will need your email/phone and password or OTP to sign back in.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: cs.error,
+                            ),
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Sign Out'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok == true) {
+                      await widget.authStore!.signOut();
+                      if (context.mounted) {
+                        Navigator.of(context)
+                            .popUntil((route) => route.isFirst);
+                      }
+                    }
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
           Text(
             'Organization Profile',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
